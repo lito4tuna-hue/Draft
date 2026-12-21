@@ -148,7 +148,7 @@ function mountGame() {
     onSkip: leaveGame,
     onDraft: leaveGame,
     onWin: async ({ secs, hits }) => {
-      if (!app.me) return null;
+      if (!app.me) return { guest: true, ranking: ranking() };
       const r = await app.backend.score(app.me.teamId, app.me.pin, secs, hits);
       await new Promise((res) => setTimeout(res, 400));   // deja llegar la actualización del ranking
       return { ...r, ranking: ranking() };
@@ -473,7 +473,10 @@ function loginView(d) {
       pinForm,
       pinTeams.length && !app.form.showPin && app.backend.kind !== 'demo' ? h('button', { class: 'link small', type: 'button', onclick: () => { app.form.showPin = true; render(); }, text: 'Mi equipo todavía entra con PIN' }) : null,
       app.backend.kind === 'demo' ? h('span', { class: 'hint', text: 'Demo: entra con cualquier equipo y cualquier PIN' }) : null),
-    h('button', { class: 'link small spect', type: 'button', onclick: () => { app.view = 'board'; render(); }, text: 'Solo quiero mirar el draft' }));
+    Date.now() < DRAFT_AT || params.has('juego')
+      ? h('button', { class: 'guest-play', type: 'button', onclick: mountGame, text: '🎮 JUGAR SIN ENTRAR' })
+      : h('button', { class: 'link small spect', type: 'button', onclick: () => { app.view = 'board'; render(); }, text: 'Mirar el draft sin entrar' }),
+    Date.now() < DRAFT_AT ? h('p', { class: 'guest-note', text: 'Sin entrar puedes jugar, pero tu marca no cuenta para el ranking.' }) : null);
 }
 
 function rankingView() {

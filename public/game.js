@@ -236,8 +236,11 @@ export function startGame(root, { drawAt = DRAFT_AT, onTime, onSkip, onWin, onDr
     }, HURT_MS);
     Promise.resolve(onWin ? onWin({ secs, hits }) : null).then((r) => {
       if (!r) { status.textContent = 'Entra con tu cuenta para guardar la marca.'; return; }
-      status.textContent = r.record ? '¡NUEVO RÉCORD PERSONAL!' : `Tu mejor marca: ${r.best.secs} s`;
-      status.classList.toggle('dim', !r.record);
+      if (r.guest) status.textContent = 'Juegas sin entrar: tu marca no cuenta para el ranking.';
+      else {
+        status.textContent = r.record ? '¡NUEVO RÉCORD PERSONAL!' : `Tu mejor marca: ${r.best.secs} s`;
+        status.classList.toggle('dim', !r.record);
+      }
       list.replaceChildren(...(r.ranking || []).slice(0, 6).map((x, i) => {
         const li = el('li', x.me ? 'me' : '');
         li.append(el('span', 'pos', `${i + 1}.`), el('span', 'nm', x.name), el('span', 'tm', `${x.secs} s`));
