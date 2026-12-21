@@ -73,7 +73,8 @@ export function startGame(root, { drawAt = DRAFT_AT, onTime, onSkip, onWin, onDr
   bg.src = FRAMES.intro;
   const top = el('div', 'game-top');
   const crest = el('img', 'game-crest'); crest.src = 'escudo.png'; crest.alt = '';
-  top.append(crest, el('div', 'game-title', 'UESITA · DRAFT DE INVIERNO'), who ? el('div', 'game-who', who) : null);
+  top.append(crest, el('div', 'game-title', 'UESITA · DRAFT DE INVIERNO'));
+  if (who) top.append(el('div', 'game-who', who));
   const stage = el('div', 'stage');
   const img = el('img', 'frame');
   img.alt = 'Carrasco Perro, el villano, en un castillo en llamas';
