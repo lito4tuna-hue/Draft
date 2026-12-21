@@ -29,7 +29,8 @@ const POS = {
   toldo: [445, 985, 271, 48],
   montser: [145, 1057, 274, 48],
   correa: [445, 1057, 271, 49],
-  bump: [462, 286, 52, 38],
+  bump: [436, 287, 46, 31],      // sobre el pelo
+  bumpBald: [436, 285, 46, 31],  // sobre la calva (el cráneo queda unos píxeles más abajo)
   hit: [400, 330, 0, 0],         // de dónde salen los números de daño
 };
 
@@ -144,6 +145,7 @@ export function startGame(root, { drawAt, onTime }) {
     const lvl = s.hp / MAX_HP > 0.5 ? 'g' : s.hp / MAX_HP > 0.25 ? 'y' : 'r';
     segs.forEach((seg, i) => { seg.className = i < filled ? lvl : ''; });
     bump.classList.toggle('on', s.bump);
+    place(bump, s.bald ? POS.bumpBald : POS.bump);
     const now = Date.now();
     const stunned = now < s.stunUntil;
     stun.classList.toggle('on', stunned && !s.over);
