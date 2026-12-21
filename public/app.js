@@ -108,14 +108,16 @@ function identityBar(d) {
   const sel = h('select', { id: 'login-team', 'aria-label': 'Tu equipo', onchange: (e) => { app.form.team = e.target.value; } }, h('option', { value: '', text: '¿Quién eres?' }),
     Object.values(d.teams).sort((a, b) => a.name.localeCompare(b.name, 'es')).map((t) => h('option', { value: t.id, text: t.name })));
   sel.value = app.form.team || '';
-  const pin = h('input', { id: 'login-pin', type: 'password', inputmode: 'numeric', autocomplete: 'off', maxlength: '6', placeholder: 'PIN', 'aria-label': 'PIN', oninput: (e) => { app.form.pin = e.target.value; } });
+  // type=text (con puntos por CSS) para que el navegador no autorrellene aquí la contraseña guardada del admin.
+  const pin = h('input', { id: 'login-pin', class: 'secret', type: 'text', inputmode: 'numeric', autocomplete: 'one-time-code', name: 'team-pin', maxlength: '6', placeholder: 'PIN', 'aria-label': 'PIN de tu equipo', oninput: (e) => { e.target.value = e.target.value.replace(/\D/g, ''); app.form.pin = e.target.value; } });
   pin.value = app.form.pin || '';
   const go = async () => {
     if (!sel.value) return toast('Elige tu equipo.', 'error');
+    if (!/^\d{6}$/.test(pin.value.trim())) return toast('El PIN tiene 6 cifras.', 'error');
     const r = await act(() => app.backend.login(sel.value, pin.value.trim()));
+    if (!r) { app.form.pin = ''; render(); }
     if (r) { app.me = { teamId: sel.value, pin: pin.value.trim() }; store.set('uesita.me', app.me); app.form = {}; toast(`Hola, ${r.name}`, 'ok'); render(); }
   };
-  pin.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); });
   return h('form', { class: 'me login', onsubmit: (e) => { e.preventDefault(); go(); } },
     sel, pin, h('button', { class: 'btn', type: 'submit', disabled: app.busy, text: 'Entrar' }),
     app.backend.kind === 'demo' ? h('span', { class: 'hint', text: 'Demo: cualquier PIN vale' }) : null);
@@ -268,7 +270,7 @@ function openSheet(p, fromTeam) {
 // ---------- panel de admin ----------
 function adminView(d) {
   if (!app.adminPin) {
-    const pin = h('input', { id: 'admin-pin', type: 'password', autocomplete: 'off', placeholder: 'PIN de admin', 'aria-label': 'PIN de admin', oninput: (e) => { app.form.admin = e.target.value; } });
+    const pin = h('input', { id: 'admin-pin', type: 'password', name: 'admin-pin', autocomplete: 'current-password', placeholder: 'PIN de admin', 'aria-label': 'PIN de admin', oninput: (e) => { app.form.admin = e.target.value; } });
     pin.value = app.form.admin || '';
     return h('form', { class: 'panel', onsubmit: async (e) => {
       e.preventDefault();
