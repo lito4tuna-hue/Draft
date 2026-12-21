@@ -300,10 +300,16 @@ function adminView(d) {
     ta.value = app.importText;
     sections.push(h('section', { class: 'panel' }, h('h2', { text: '1 · Plantillas de Biwenger' }),
       d ? h('p', { class: 'muted', text: `Cargadas: ${Object.keys(d.teams).length} mánagers${d.source ? ' · ' + d.source : ''}. Reimportar conserva los protegidos que sigan en la plantilla.` }) : null,
-      ta, h('button', { class: 'btn', disabled: app.busy, onclick: () => {
-        let j; try { j = JSON.parse(app.importText); } catch { return toast('El texto no es un JSON válido.', 'error'); }
-        A('import', { teams: j.teams || j, source: j.source || '' }, 'Plantillas importadas').then(() => { app.importText = ''; app.protEdits = {}; });
-      }, text: 'Importar' })));
+      ta, h('label', { class: 'chk' }, h('input', { id: 'import-keep', type: 'checkbox', checked: app.form.keep !== false, onchange: (e) => { app.form.keep = e.target.checked; } }), 'Conservar los protegidos ya marcados'),
+      h('div', { class: 'row wrap' },
+        h('button', { class: 'btn', disabled: app.busy, onclick: () => {
+          let j; try { j = JSON.parse(app.importText); } catch { return toast('El texto no es un JSON válido.', 'error'); }
+          A('import', { teams: j.teams || j, source: j.source || '', fresh: app.form.keep === false }, 'Plantillas importadas').then(() => { app.importText = ''; app.protEdits = {}; });
+        }, text: 'Importar' }),
+        d ? h('button', { class: 'btn ghost', disabled: app.busy, onclick: async () => {
+          if (await ask('¿Borrar los protegidos de todos los mánagers? Las plantillas se quedan como están.', 'Borrar protegidos', true))
+            A('import', { teams: Object.values(d.initialTeams || d.teams), source: d.source || '', fresh: true }, 'Protegidos borrados').then(() => { app.protEdits = {}; });
+        }, text: 'Borrar protegidos' }) : null)));
   }
 
   // Protegidos

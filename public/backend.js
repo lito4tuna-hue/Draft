@@ -53,7 +53,7 @@ export function demoBackend(seed) {
         case 'import': {
           const prev = state;
           state = E.newState(p.teams, p.source || '');
-          for (const [tid, ids] of Object.entries(prev?.protected || {})) {
+          for (const [tid, ids] of Object.entries(p.fresh ? {} : prev?.protected || {})) {
             if (!state.teams[tid]) continue;
             const keep = ids.filter((id) => state.teams[tid].players.some((x) => x.id === id));
             if (keep.length) state = E.setProtected(state, tid, keep);

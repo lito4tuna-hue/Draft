@@ -26,7 +26,7 @@ export default (req, res) => handle(req, res, async (body) => {
         if (!Array.isArray(teams) || teams.length < 2) throw httpError(400, 'JSON de importación no válido.');
         let next = E.newState(teams, String(body.source || ''));
         // Conserva protegidos que sigan existiendo en la plantilla.
-        if (state) for (const [tid, ids] of Object.entries(state.protected || {})) {
+        if (state && !body.fresh) for (const [tid, ids] of Object.entries(state.protected || {})) {
           if (!next.teams[tid]) continue;
           const keep = ids.filter((id) => next.teams[tid].players.some((p) => p.id === id));
           if (keep.length) next = E.setProtected(next, tid, keep);

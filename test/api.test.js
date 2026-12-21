@@ -80,3 +80,16 @@ test('bloqueo tras 5 PIN incorrectos', async () => {
   const r = await call(login, { teamId: id, pin: pins[id] });
   assert.equal(r.status, 429);
 });
+
+test('reimportar con fresh borra protegidos', async () => {
+  process.env.ADMIN_PIN = '4321';
+  const db = fakeDb();
+  __setDbForTests(db);
+  await call(admin, { adminPin: '4321', action: 'import', teams: data.teams });
+  const t = data.teams[0];
+  await call(admin, { adminPin: '4321', action: 'protected', teamId: t.id, playerIds: t.players.slice(0, 5).map((p) => p.id) });
+  await call(admin, { adminPin: '4321', action: 'import', teams: data.teams });
+  assert.equal(db.data.get('drafts/uesita').protected[t.id].length, 5);
+  await call(admin, { adminPin: '4321', action: 'import', teams: data.teams, fresh: true });
+  assert.equal(db.data.get('drafts/uesita').protected[t.id], undefined);
+});
