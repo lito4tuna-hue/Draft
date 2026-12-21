@@ -160,7 +160,7 @@ export function undoLast(state, now = Date.now()) {
 /** Errores que impiden lanzar el draft. */
 export function setupErrors(state) {
   const errors = [];
-  const teams = Object.values(state.teams);
+  const teams = Object.values(state.teams).sort((a, b) => a.rank - b.rank);
   if (teams.length < 2) errors.push('Faltan plantillas: importa los datos de Biwenger.');
   for (const t of teams) {
     const prot = state.protected[t.id] || [];
