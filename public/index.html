@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#0a0f0c">
 <meta name="color-scheme" content="dark">
 <link rel="icon" href="cerocaos.png">
@@ -13,21 +13,21 @@
 :root {
   color-scheme: dark;
   --bg: #0a0f0c; --card: rgba(18, 27, 22, .82); --card-solid: #141d18; --ink: #edf4ef; --muted: #a3b2aa; --line: rgba(255, 255, 255, .09);
-  --accent: #12a862; --accent-ink: #ffffff; --accent-soft: rgba(18, 168, 98, .2);
+  --accent: #f7c418; --accent-ink: #171305; --accent-soft: rgba(247, 196, 24, .18);
   --hot: #ff5a1f; --hot-soft: rgba(255, 90, 31, .16); --shield: #9aa8bd; --shield-soft: rgba(154, 168, 189, .14);
   --warn: #f0a531; --warn-soft: rgba(240, 165, 49, .15); --danger: #ff5c5c;
   --PT: #e0a100; --DF: #2f6fd6; --MC: #1f9d55; --DL: #d63b3b;
-  --hero: rgba(12, 38, 26, .78); --hero-ink: #eaf5ee;
+  --hero: rgba(22, 19, 8, .8); --hero-ink: #eaf5ee;
   --r: 14px; --bg-rgb: 10, 15, 12;
 }
 * { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; background: var(--bg); }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; background: var(--bg); touch-action: manipulation; }
 body { margin: 0; position: relative; min-height: 100vh; color: var(--ink); font: 15px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overflow-x: clip; }
 /* Fondo: foto de la grada con un degradado de color que se funde con el fondo de la página. Va pegado arriba y se desplaza con el contenido (no fixed: en iPhone da tirones). */
 body::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: max(100vh, 760px); z-index: -1; pointer-events: none;
   background:
     linear-gradient(180deg, rgba(var(--bg-rgb), .1) 0%, rgba(var(--bg-rgb), .3) 45%, rgba(var(--bg-rgb), .8) 82%, rgb(var(--bg-rgb)) 100%),
-    linear-gradient(155deg, rgba(15, 157, 88, .38) 0%, rgba(8, 24, 16, .22) 50%, rgba(255, 90, 31, .3) 100%),
+    linear-gradient(155deg, rgba(247, 196, 24, .32) 0%, rgba(20, 16, 6, .22) 50%, rgba(255, 90, 31, .3) 100%),
     url("fondo.jpg") center 35% / cover no-repeat; }
 #app { position: relative; max-width: 640px; margin: 0 auto; padding: 0 14px calc(40px + env(safe-area-inset-bottom)); }
 button { font: inherit; color: inherit; }
@@ -38,7 +38,7 @@ button { font: inherit; color: inherit; }
 
 .live { -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); position: sticky; top: 0; z-index: 5; background: var(--hero); color: var(--hero-ink); border-radius: var(--r); padding: 14px 16px; margin-bottom: 10px; box-shadow: 0 6px 20px rgba(0,0,0,.12); }
 .live.mine { background: var(--hot); color: #fff; animation: pulse 1.6s ease-in-out infinite; }
-.live.done { background: var(--accent); color: #fff; }
+.live.done { background: var(--accent); color: var(--accent-ink); }
 @keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(255,90,31,.55); } 50% { box-shadow: 0 0 0 8px rgba(255,90,31,0); } }
 @media (prefers-reduced-motion: reduce) { .live.mine { animation: none; } }
 .live-kicker { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; opacity: .75; font-weight: 700; }
@@ -50,7 +50,7 @@ button { font: inherit; color: inherit; }
 
 .me { -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); display: flex; align-items: center; justify-content: space-between; gap: 8px; background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 10px 12px; margin-bottom: 10px; }
 .me.login { flex-wrap: wrap; justify-content: flex-start; }
-.me select, .me input, .panel input, textarea { font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 9px 10px; min-height: 42px; }
+.me select, .me input, .panel input, textarea { font: inherit; font-size: 16px; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 9px 10px; min-height: 42px; }
 .me select { flex: 1 1 160px; min-width: 0; }
 .me input { width: 110px; letter-spacing: .2em; }
 .secret { -webkit-text-security: disc; text-security: disc; }
@@ -123,7 +123,7 @@ textarea { width: 100%; resize: vertical; font-family: ui-monospace, monospace; 
 
 .toast { position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom)); transform: translate(-50%, 20px); opacity: 0; transition: .25s; z-index: 30; background: var(--ink); color: var(--bg); padding: 11px 16px; border-radius: 12px; font-weight: 600; max-width: calc(100% - 28px); white-space: pre-line; box-shadow: 0 8px 24px rgba(0,0,0,.2); }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
-.toast-error { background: var(--danger); color: #fff; } .toast-ok { background: var(--accent); color: #fff; } .toast-warn { background: var(--warn); color: #fff; }
+.toast-error { background: var(--danger); color: #fff; } .toast-ok { background: var(--accent); color: var(--accent-ink); } .toast-warn { background: var(--warn); color: #fff; }
 
 .panel { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 14px; margin-bottom: 12px; }
 .panel h2 { font-size: 16px; margin: 0 0 8px; }

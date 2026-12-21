@@ -381,6 +381,12 @@ function render() {
   if (focusId) document.getElementById(focusId)?.focus();
 }
 
+// Sin zoom en el móvil: iOS ignora user-scalable=no, así que se bloquea también el gesto de pellizco y el doble toque.
+for (const ev of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(ev, (e) => e.preventDefault(), { passive: false });
+document.addEventListener('touchmove', (e) => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
+let lastTouchEnd = 0;
+document.addEventListener('touchend', (e) => { const now = Date.now(); if (now - lastTouchEnd < 300) e.preventDefault(); lastTouchEnd = now; }, { passive: false });
+
 setInterval(() => {
   for (const el of document.querySelectorAll('[data-since]')) el.textContent = elapsed(Date.now() - Number(el.dataset.since));
 }, 1000);
