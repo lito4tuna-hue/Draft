@@ -364,7 +364,8 @@ function render() {
   const focusId = document.activeElement && document.activeElement.id;
   root.replaceChildren(...[
     h('header', { class: 'top' },
-      h('div', {}, h('div', { class: 'brand', text: 'UESITA' }), h('div', { class: 'brand-sub', text: 'Draft de Invierno · 23 dic' })),
+      h('div', { class: 'brand-wrap' }, h('img', { class: 'crest', src: 'escudo.png', alt: '', width: '47', height: '48' }),
+        h('div', {}, h('div', { class: 'brand', text: 'UESITA' }), h('div', { class: 'brand-sub', text: 'Draft de Invierno · 23 dic' }))),
       app.backend?.kind === 'demo' ? h('span', { class: 'demo', text: 'DEMO' }) : null),
     app.view === 'admin' ? null : liveBanner(d),
     app.backend?.kind === 'demo' && app.view !== 'admin' && d?.status === 'running' && (!app.me || app.me.teamId !== E.currentTurn(d).teamId)
