@@ -3,42 +3,40 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0d3b25">
+<meta name="theme-color" content="#0a0f0c">
+<meta name="color-scheme" content="dark">
 <link rel="icon" href="cerocaos.png">
 <link rel="preload" as="image" href="fondo.jpg">
 <title>Draft de Invierno · Uesita</title>
 <meta name="claude:search" content="Herramienta en directo para un draft de invierno de una liga fantasy. Cada mánager entra con un PIN y, en su turno, roba un jugador no protegido a un rival; todos ven quién está eligiendo y cuánto lleva. Incluye orden en serpiente, historial, plantillas y panel de admin.">
 <style>
 :root {
-  --bg: #f4f6f3; --card: #ffffff; --ink: #14201a; --muted: #66736b; --line: #e1e7e2;
-  --accent: #0f9d58; --accent-ink: #ffffff; --accent-soft: #e3f4ea;
-  --hot: #ff5a1f; --hot-soft: #fff0e8; --shield: #6b7a90; --shield-soft: #eef1f6;
-  --warn: #b26a00; --warn-soft: #fff4dc; --danger: #c62828;
+  color-scheme: dark;
+  --bg: #0a0f0c; --card: rgba(18, 27, 22, .82); --card-solid: #141d18; --ink: #edf4ef; --muted: #a3b2aa; --line: rgba(255, 255, 255, .09);
+  --accent: #12a862; --accent-ink: #ffffff; --accent-soft: rgba(18, 168, 98, .2);
+  --hot: #ff5a1f; --hot-soft: rgba(255, 90, 31, .16); --shield: #9aa8bd; --shield-soft: rgba(154, 168, 189, .14);
+  --warn: #f0a531; --warn-soft: rgba(240, 165, 49, .15); --danger: #ff5c5c;
   --PT: #e0a100; --DF: #2f6fd6; --MC: #1f9d55; --DL: #d63b3b;
-  --hero: #0e1a14; --hero-ink: #eaf5ee;
-  --r: 14px; --bg-rgb: 244, 246, 243;
-}
-@media (prefers-color-scheme: dark) {
-  :root { --bg: #0b110e; --card: #141d18; --ink: #e8f0eb; --muted: #93a29a; --line: #24302a;
-    --accent-soft: #123222; --hot-soft: #3a1b0f; --shield-soft: #1c2430; --warn-soft: #33270f; --hero: #0f2a1d; --bg-rgb: 11, 17, 14; }
+  --hero: rgba(12, 38, 26, .78); --hero-ink: #eaf5ee;
+  --r: 14px; --bg-rgb: 10, 15, 12;
 }
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; background: var(--bg); }
 body { margin: 0; position: relative; min-height: 100vh; color: var(--ink); font: 15px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overflow-x: clip; }
 /* Fondo: foto de la grada con un degradado de color que se funde con el fondo de la página. Va pegado arriba y se desplaza con el contenido (no fixed: en iPhone da tirones). */
-body::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: min(620px, 82vh); z-index: -1; pointer-events: none;
+body::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: max(100vh, 760px); z-index: -1; pointer-events: none;
   background:
-    linear-gradient(180deg, rgba(var(--bg-rgb), 0) 35%, rgba(var(--bg-rgb), .85) 75%, rgb(var(--bg-rgb)) 100%),
-    linear-gradient(155deg, rgba(15, 157, 88, .62) 0%, rgba(10, 32, 22, .6) 45%, rgba(255, 90, 31, .45) 100%),
+    linear-gradient(180deg, rgba(var(--bg-rgb), .1) 0%, rgba(var(--bg-rgb), .3) 45%, rgba(var(--bg-rgb), .8) 82%, rgb(var(--bg-rgb)) 100%),
+    linear-gradient(155deg, rgba(15, 157, 88, .38) 0%, rgba(8, 24, 16, .22) 50%, rgba(255, 90, 31, .3) 100%),
     url("fondo.jpg") center 35% / cover no-repeat; }
 #app { position: relative; max-width: 640px; margin: 0 auto; padding: 0 14px calc(40px + env(safe-area-inset-bottom)); }
 button { font: inherit; color: inherit; }
 .top { padding-top: calc(16px + env(safe-area-inset-top)) !important; display: flex; align-items: center; justify-content: space-between; padding: 16px 2px 10px; }
 .brand { font-weight: 900; letter-spacing: .14em; font-size: 22px; color: #fff; text-shadow: 0 2px 12px rgba(0,0,0,.45); }
 .brand-sub { color: rgba(255,255,255,.85); font-size: 13px; font-weight: 600; text-shadow: 0 1px 8px rgba(0,0,0,.5); }
-.demo { background: var(--warn-soft); color: var(--warn); font-weight: 800; font-size: 11px; letter-spacing: .1em; padding: 4px 8px; border-radius: 99px; }
+.demo { background: rgba(0,0,0,.55); color: var(--warn); font-weight: 800; font-size: 11px; letter-spacing: .1em; padding: 4px 8px; border-radius: 99px; }
 
-.live { position: sticky; top: 0; z-index: 5; background: var(--hero); color: var(--hero-ink); border-radius: var(--r); padding: 14px 16px; margin-bottom: 10px; box-shadow: 0 6px 20px rgba(0,0,0,.12); }
+.live { -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); position: sticky; top: 0; z-index: 5; background: var(--hero); color: var(--hero-ink); border-radius: var(--r); padding: 14px 16px; margin-bottom: 10px; box-shadow: 0 6px 20px rgba(0,0,0,.12); }
 .live.mine { background: var(--hot); color: #fff; animation: pulse 1.6s ease-in-out infinite; }
 .live.done { background: var(--accent); color: #fff; }
 @keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(255,90,31,.55); } 50% { box-shadow: 0 0 0 8px rgba(255,90,31,0); } }
@@ -50,7 +48,7 @@ button { font: inherit; color: inherit; }
 .since { font-variant-numeric: tabular-nums; font-weight: 800; }
 .live-next { margin-top: 6px; font-size: 13px; opacity: .7; }
 
-.me { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 10px 12px; margin-bottom: 10px; }
+.me { -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); display: flex; align-items: center; justify-content: space-between; gap: 8px; background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 10px 12px; margin-bottom: 10px; }
 .me.login { flex-wrap: wrap; justify-content: flex-start; }
 .me select, .me input, .panel input, textarea { font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 9px 10px; min-height: 42px; }
 .me select { flex: 1 1 160px; min-width: 0; }
@@ -67,13 +65,13 @@ textarea { width: 100%; resize: vertical; font-family: ui-monospace, monospace; 
 .demo-btn { width: 100%; margin-bottom: 10px; border-style: dashed; color: var(--warn); background: var(--card) !important; }
 .link { background: none; border: 0; color: var(--accent); font-weight: 700; padding: 6px 4px; cursor: pointer; }
 
-.tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 4px; margin-bottom: 12px; }
+.tabs { -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 4px; margin-bottom: 12px; }
 .tabs button { border: 0; background: none; padding: 9px 4px; border-radius: 9px; font-weight: 700; font-size: 14px; color: var(--muted); cursor: pointer; }
 .tabs button.on { background: var(--accent-soft); color: var(--ink); }
 
-.lead { color: var(--muted); margin: 4px 2px 10px; }
+.lead { text-shadow: 0 1px 6px rgba(0,0,0,.8); color: var(--ink); margin: 4px 2px 10px; }
 .empty { color: var(--muted); text-align: center; padding: 40px 10px; }
-.card { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); margin-bottom: 8px; overflow: hidden; }
+.card { -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); background: var(--card); border: 1px solid var(--line); border-radius: var(--r); margin-bottom: 8px; overflow: hidden; }
 .card.blocked { opacity: .6; }
 .card-head { width: 100%; display: flex; align-items: center; gap: 10px; padding: 13px 14px; background: none; border: 0; text-align: left; cursor: pointer; }
 .card-head.static { cursor: default; }
@@ -98,7 +96,7 @@ textarea { width: 100%; resize: vertical; font-family: ui-monospace, monospace; 
 .pos { display: inline-grid; place-items: center; width: 28px; height: 20px; border-radius: 6px; font-size: 11px; font-weight: 800; color: #fff; flex: none; }
 .pos-PT { background: var(--PT); } .pos-DF { background: var(--DF); } .pos-MC { background: var(--MC); } .pos-DL { background: var(--DL); } .pos-\? { background: var(--muted); }
 
-.round-sep { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; font-weight: 800; color: var(--muted); margin: 14px 4px 6px; }
+.round-sep { text-shadow: 0 1px 6px rgba(0,0,0,.8); font-size: 12px; text-transform: uppercase; letter-spacing: .08em; font-weight: 800; color: var(--muted); margin: 14px 4px 6px; }
 .ord { display: flex; align-items: center; gap: 10px; padding: 9px 12px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; margin-bottom: 4px; }
 .ord.current { border-color: var(--hot); background: var(--hot-soft); }
 .ord-n { width: 22px; text-align: right; color: var(--muted); font-weight: 700; font-size: 13px; font-variant-numeric: tabular-nums; flex: none; }
@@ -112,8 +110,8 @@ textarea { width: 100%; resize: vertical; font-family: ui-monospace, monospace; 
 .delta { margin: 6px 4px 4px; font-size: 14px; }
 .plus { color: var(--accent); } .minus { color: var(--danger); }
 
-.overlay { position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 20; display: flex; align-items: flex-end; justify-content: center; }
-.sheet { background: var(--card); width: 100%; max-width: 640px; border-radius: 20px 20px 0 0; padding: 20px 18px calc(18px + env(safe-area-inset-bottom)); animation: up .18s ease-out; }
+.overlay { position: fixed; inset: 0; background: rgba(0,0,0,.6); z-index: 20; display: flex; align-items: flex-end; justify-content: center; }
+.sheet { background: var(--card-solid); width: 100%; max-width: 640px; border-radius: 20px 20px 0 0; padding: 20px 18px calc(18px + env(safe-area-inset-bottom)); animation: up .18s ease-out; }
 @keyframes up { from { transform: translateY(30px); opacity: 0; } }
 .sheet-kicker { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 700; }
 .sheet-title { font-size: 24px; margin: 4px 0; }
