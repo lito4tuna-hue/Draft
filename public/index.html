@@ -154,6 +154,7 @@ footer a, .panel a, .row a { color: var(--muted); }
 
 /* ---------- Minijuego previo ---------- */
 #app.is-game { max-width: none; padding: 0; }
+body:has(#app.is-game)::before { height: 100%; }
 .stage [hidden] { display: none !important; }
 .game { min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: env(safe-area-inset-top) 0 calc(10px + env(safe-area-inset-bottom)); }
 .stage { --u: 0.45px; position: relative; aspect-ratio: 864 / 1152; font-family: 'Press Start 2P', ui-monospace, monospace; color: #fff; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; overflow: hidden; box-shadow: 0 10px 40px rgba(0,0,0,.6); }
@@ -190,6 +191,8 @@ footer a, .panel a, .row a { color: var(--muted); }
 .win-sub.dim { color: #b9c2cf; font-size: calc(var(--u) * 17); }
 .win-btn { position: static; font: inherit; font-size: calc(var(--u) * 28); background: #f7c418; color: #171305; border: 0; padding: calc(var(--u) * 18) calc(var(--u) * 30); box-shadow: 0 calc(var(--u) * 7) 0 #9c7700; cursor: pointer; }
 .win-btn:active { transform: translateY(calc(var(--u) * 5)); box-shadow: 0 calc(var(--u) * 2) 0 #9c7700; }
+.skip { margin-top: 12px; min-height: 46px; padding: 0 18px; font: 12px/1 'Press Start 2P', ui-monospace, monospace; color: #ffd23f; background: rgba(10, 12, 22, .85); border: 3px solid #ffd23f; border-radius: 0; cursor: pointer; box-shadow: 0 4px 0 #8a6d00; }
+.skip:active { transform: translateY(3px); box-shadow: 0 1px 0 #8a6d00; }
 .game-note { font-size: 13px; font-weight: 600; color: var(--muted); text-align: center; margin: 12px 16px 0; }
 @keyframes pop { 0% { transform: translate(-50%, 0) scale(.5); opacity: 0; } 15% { transform: translate(-50%, -15%) scale(1.15); opacity: 1; } 100% { transform: translate(-50%, -180%) scale(1); opacity: 0; } }
 @keyframes banner { 0% { transform: translateX(-50%) scale(.6); opacity: 0; } 12% { transform: translateX(-50%) scale(1.08); opacity: 1; } 80% { transform: translateX(-50%) scale(1); opacity: 1; } 100% { transform: translateX(-50%) translateY(-30%); opacity: 0; } }

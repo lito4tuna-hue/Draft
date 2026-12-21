@@ -2,10 +2,7 @@ import { start } from './app.js';
 import { firebaseBackend, demoBackend } from './backend.js';
 import { makeDemoState } from './demo.js';
 import { startParticles } from './particles.js';
-import { startGame } from './game.js';
-
-// Hasta el miércoles 23/12/2026 a las 20:00 (hora de Madrid) se enseña el minijuego.
-export const DRAFT_AT = Date.UTC(2026, 11, 23, 19, 0, 0);
+import { startGame, DRAFT_AT } from './game.js';
 
 const cfg = window.UESITA_CONFIG || {};
 const params = new URLSearchParams(location.search);
@@ -21,7 +18,11 @@ function startDraft() {
 }
 
 if (showGame) {
-  startGame(document.getElementById('app'), { drawAt: DRAFT_AT, onTime: () => { if (!params.has('juego')) location.reload(); } });
+  startGame(document.getElementById('app'), {
+    drawAt: DRAFT_AT,
+    onTime: () => { if (!params.has('juego')) location.reload(); },
+    onSkip: () => { const q = new URLSearchParams(location.search); q.delete('juego'); q.set('draft', ''); location.search = q.toString().replace(/=(&|$)/g, '$1'); },
+  });
   // Si alguien entra en el admin desde el juego, se carga la app.
   window.addEventListener('hashchange', () => { if (location.hash === '#admin') location.reload(); });
 } else {

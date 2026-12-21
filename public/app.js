@@ -1,4 +1,5 @@
 import * as E from './engine.js';
+import { DRAFT_AT } from './game.js';
 
 const POS = ['PT', 'DF', 'MC', 'DL'];
 const POS_NAME = { PT: 'Porteros', DF: 'Defensas', MC: 'Centrocampistas', DL: 'Delanteros' };
@@ -377,6 +378,7 @@ function render() {
     h('footer', {},
       h('a', { class: 'credit', href: 'https://www.cerocaos.es/', target: '_blank', rel: 'noopener' },
         'Desarrollado por', h('img', { src: 'cerocaos.png', alt: '', width: '17', height: '22' }), h('strong', { text: 'CeroCaos' })),
+      app.view !== 'admin' && Date.now() < DRAFT_AT ? h('a', { class: 'footer-admin', href: '?juego' + (location.search.includes('demo') ? '&demo' : ''), text: '🎮 Volver al minijuego' }) : null,
       app.view === 'admin' ? null : h('a', { class: 'footer-admin', href: '#admin', onclick: () => { app.view = 'admin'; setTimeout(render); }, text: 'Admin' })),
   ].filter(Boolean));
   window.scrollTo(0, scroll);

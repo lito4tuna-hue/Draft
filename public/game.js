@@ -3,6 +3,9 @@
 // Las imágenes (864×1152) ya traen dibujados el título, la barra y los botones: aquí se
 // superponen en su sitio la cuenta atrás, la barra de vida viva, los números de daño y las zonas táctiles.
 
+// Miércoles 23/12/2026 a las 20:00, hora de Madrid.
+export const DRAFT_AT = Date.UTC(2026, 11, 23, 19, 0, 0);
+
 const ART_W = 864, ART_H = 1152;
 const MAX_HP = 40;
 const SEGMENTS = 14;
@@ -59,7 +62,7 @@ const store = {
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* */ } },
 };
 
-export function startGame(root, { drawAt, onTime }) {
+export function startGame(root, { drawAt = DRAFT_AT, onTime, onSkip }) {
   // Precarga de fotogramas para que los cambios sean instantáneos.
   for (const src of Object.values(FRAMES)) { const i = new Image(); i.src = src; }
 
@@ -96,14 +99,16 @@ export function startGame(root, { drawAt, onTime }) {
   stage.append(hours, minutes, bar, bump, fxLayer, stun, dialog, prompt, startBtn, win);
 
   const note = el('p', 'game-note');
-  wrap.append(stage, note);
+  const skip = el('button', 'skip', 'SALTAR E IR AL DRAFT ▶');
+  skip.addEventListener('click', () => onSkip && onSkip());
+  wrap.append(stage, skip, note);
   root.classList.add('is-game');
   root.replaceChildren(wrap);
 
   // Tamaño: la ilustración entera cabe en la pantalla del móvil.
   const fit = () => {
     const vw = window.innerWidth, vh = window.innerHeight;
-    const w = Math.min(vw, 640, (vh - 70) * ART_W / ART_H);
+    const w = Math.min(vw, 640, (vh - 130) * ART_W / ART_H);
     stage.style.width = `${Math.max(280, w)}px`;
     stage.style.setProperty('--u', `${Math.max(280, w) / ART_W}px`);
   };
