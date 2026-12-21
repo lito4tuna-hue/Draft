@@ -50,7 +50,7 @@ export function startParticles({ crestSrc = 'rayo.png' } = {}) {
   const spawn = (initial) => ({
     x: rand(0, W),
     y: initial ? rand(H * 0.3, H + 20) : H + rand(5, 40),
-    r: rand(4, 12),             // radio del sprite (el núcleo visible es ~1/3)
+    r: rand(3, 8),              // radio del sprite (el núcleo visible es ~1/3)
     vy: rand(22, 70),           // px por segundo
     sway: rand(6, 22), freq: rand(0.4, 1.3), phase: rand(0, Math.PI * 2),
     a: rand(0.45, 0.95),
