@@ -359,6 +359,7 @@ function adminView(d) {
 
 // ---------- render ----------
 function render() {
+  if (!app.backend) return;   // aún no ha arrancado (p. ej. mientras se muestra el minijuego)
   const d = app.draft;
   const scroll = window.scrollY;
   const focusId = document.activeElement && document.activeElement.id;

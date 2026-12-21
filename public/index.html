@@ -7,6 +7,9 @@
 <meta name="color-scheme" content="dark">
 <link rel="icon" href="cerocaos.png">
 <link rel="preload" as="image" href="fondo.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap">
 <link rel="apple-touch-icon" href="escudo.png">
 <title>Draft de Invierno · Uesita</title>
 <meta name="claude:search" content="Herramienta en directo para un draft de invierno de una liga fantasy. Cada mánager entra con un PIN y, en su turno, roba un jugador no protegido a un rival; todos ven quién está eligiendo y cuánto lleva. Incluye orden en serpiente, historial, plantillas y panel de admin.">
@@ -148,6 +151,51 @@ footer { display: flex; flex-direction: column; align-items: center; gap: 12px; 
 .credit strong { font: inherit; color: inherit; }
 .footer-admin { font-size: 12px; padding: 8px 12px; }
 footer a, .panel a, .row a { color: var(--muted); }
+
+/* ---------- Minijuego previo ---------- */
+#app.is-game { max-width: none; padding: 0; }
+.stage [hidden] { display: none !important; }
+.game { min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: env(safe-area-inset-top) 0 calc(10px + env(safe-area-inset-bottom)); }
+.stage { --u: 0.45px; position: relative; aspect-ratio: 864 / 1152; font-family: 'Press Start 2P', ui-monospace, monospace; color: #fff; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; overflow: hidden; box-shadow: 0 10px 40px rgba(0,0,0,.6); }
+.stage > *, .fxl > * { position: absolute; }
+.stage .frame { inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
+.cd { display: flex; align-items: flex-end; justify-content: center; color: #ffd23f; font-size: calc(var(--u) * 34); line-height: 1; text-shadow: calc(var(--u) * 3) calc(var(--u) * 3) 0 #000; }
+.hp { display: grid; grid-template-columns: repeat(14, 1fr); gap: calc(var(--u) * 3); padding: calc(var(--u) * 3); background: #0b0f16; border-radius: calc(var(--u) * 3); }
+.hp i { background: #1d2431; }
+.hp i.g { background: #3cc04a; box-shadow: inset 0 calc(var(--u) * -4) 0 #248a30; }
+.hp i.y { background: #f2c12e; box-shadow: inset 0 calc(var(--u) * -4) 0 #b48a12; }
+.hp i.r { background: #e0402f; box-shadow: inset 0 calc(var(--u) * -4) 0 #9c2418; }
+.bump { opacity: 0; transform: scale(.2) translateY(40%); transform-origin: 50% 100%; transition: .25s cubic-bezier(.3, 1.6, .5, 1); pointer-events: none; }
+.bump.on { opacity: 1; transform: none; }
+.bump svg { width: 100%; height: 100%; display: block; }
+.dialog { background: #1c2134; display: flex; align-items: center; padding: 0 calc(var(--u) * 10); font-size: calc(var(--u) * 21); line-height: 1.45; white-space: pre; padding-left: calc(var(--u) * 16); }
+.prompt { left: 50%; top: 71.5%; transform: translateX(-50%); white-space: nowrap; font-size: calc(var(--u) * 22); color: #ffd23f; background: rgba(10, 12, 22, .85); padding: calc(var(--u) * 10) calc(var(--u) * 14); border: calc(var(--u) * 3) solid #ffd23f; animation: blink 1.1s steps(2, start) infinite; pointer-events: none; }
+.start { inset: 0; background: transparent; border: 0; cursor: pointer; }
+.atk { background: transparent; border: 0; padding: 0; border-radius: calc(var(--u) * 10); cursor: pointer; transition: transform .06s; }
+.atk:active { background: rgba(255, 255, 255, .28); transform: translateY(calc(var(--u) * 3)); }
+.atk.wait { background: rgba(0, 0, 0, .6); cursor: default; }
+.cool { right: calc(var(--u) * 14); top: 50%; transform: translateY(-50%); font-size: calc(var(--u) * 22); color: #fff; text-shadow: 0 0 calc(var(--u) * 4) #000; }
+.fxl { inset: 0; pointer-events: none; overflow: hidden; }
+.pop { font-size: calc(var(--u) * 56); color: #ff3b3b; text-shadow: calc(var(--u) * 4) calc(var(--u) * 4) 0 #000; white-space: nowrap; animation: pop 1.1s ease-out forwards; }
+.pop.heal { color: #5be36f; }
+.pop.miss { color: #fff; font-size: calc(var(--u) * 30); }
+.banner { left: 50%; top: 46%; white-space: nowrap; font-size: calc(var(--u) * 30); color: #ffd23f; background: rgba(10, 12, 22, .88); padding: calc(var(--u) * 12) calc(var(--u) * 16); border: calc(var(--u) * 4) solid #ffd23f; animation: banner 1.6s ease forwards; }
+.stun { left: 50%; top: 66%; transform: translateX(-50%); font-size: calc(var(--u) * 40); color: #fff; background: #e0402f; padding: calc(var(--u) * 10) calc(var(--u) * 16); border: calc(var(--u) * 4) solid #fff; opacity: 0; pointer-events: none; }
+.stun.on { opacity: 1; animation: blink .5s steps(2, start) infinite; }
+.stage.shake .frame { animation: shake .35s; }
+.win { inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--u) * 26); text-align: center; background: rgba(5, 6, 12, .74); padding: 0 calc(var(--u) * 30); }
+.win[hidden] { display: none; }
+.win-title { font-size: calc(var(--u) * 62); color: #ffd23f; text-shadow: calc(var(--u) * 5) calc(var(--u) * 5) 0 #000; }
+.win-sub { font-size: calc(var(--u) * 22); line-height: 1.6; }
+.win-sub.dim { color: #b9c2cf; font-size: calc(var(--u) * 17); }
+.win-btn { position: static; font: inherit; font-size: calc(var(--u) * 28); background: #f7c418; color: #171305; border: 0; padding: calc(var(--u) * 18) calc(var(--u) * 30); box-shadow: 0 calc(var(--u) * 7) 0 #9c7700; cursor: pointer; }
+.win-btn:active { transform: translateY(calc(var(--u) * 5)); box-shadow: 0 calc(var(--u) * 2) 0 #9c7700; }
+.game-note { font-size: 13px; font-weight: 600; color: var(--muted); text-align: center; margin: 12px 16px 0; }
+@keyframes pop { 0% { transform: translate(-50%, 0) scale(.5); opacity: 0; } 15% { transform: translate(-50%, -15%) scale(1.15); opacity: 1; } 100% { transform: translate(-50%, -180%) scale(1); opacity: 0; } }
+@keyframes banner { 0% { transform: translateX(-50%) scale(.6); opacity: 0; } 12% { transform: translateX(-50%) scale(1.08); opacity: 1; } 80% { transform: translateX(-50%) scale(1); opacity: 1; } 100% { transform: translateX(-50%) translateY(-30%); opacity: 0; } }
+@keyframes blink { 50% { opacity: .35; } }
+@keyframes shake { 0%, 100% { transform: none; } 20% { transform: translate(-1.5%, .5%); } 40% { transform: translate(1.5%, -.5%); } 60% { transform: translate(-1%, 0); } 80% { transform: translate(1%, 0); } }
+@media (prefers-reduced-motion: reduce) { .prompt, .stun.on, .stage.shake .frame { animation: none; } }
 </style>
 </head>
 <body>
