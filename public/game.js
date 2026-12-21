@@ -23,7 +23,7 @@ const FRAMES = {
 const POS = {
   hours: [363, 40, 106, 40],     // x, y, ancho, alto (encima del primer hueco amarillo)
   minutes: [77, 96, 82, 40],
-  bar: [298, 220, 294, 26],
+  bar: [295, 216, 302, 36],
   dialog: [130, 944, 604, 96],
   ciclo: [144, 985, 275, 48],
   toldo: [445, 985, 271, 48],
