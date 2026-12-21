@@ -354,7 +354,7 @@ function adminView(d) {
   }
 
   return h('div', {}, h('div', { class: 'row between' }, h('h1', { class: 'admin-title', text: 'Admin' }),
-    h('a', { href: '#', onclick: (e) => { e.preventDefault(); location.hash = ''; app.view = 'board'; render(); }, text: 'Ver el draft →' })), sections);
+    h('a', { class: 'admin-back', href: '#', onclick: (e) => { e.preventDefault(); location.hash = ''; app.view = 'board'; render(); }, text: 'Ver el draft →' })), sections);
 }
 
 // ---------- render ----------
@@ -372,7 +372,10 @@ function render() {
     identityBar(d),
     app.view === 'admin' ? null : tabs(),
     h('main', {}, app.view === 'admin' ? adminView(d) : { board: boardView, order: orderView, history: historyView, teams: teamsView }[app.view](d)),
-    app.view === 'admin' ? null : h('footer', {}, h('a', { href: '#admin', onclick: () => { app.view = 'admin'; setTimeout(render); }, text: 'Admin' })),
+    h('footer', {},
+      h('a', { class: 'credit', href: 'https://www.cerocaos.es/', target: '_blank', rel: 'noopener' },
+        'Desarrollado por', h('img', { src: 'cerocaos.png', alt: '', width: '17', height: '22' }), h('strong', { text: 'CeroCaos' })),
+      app.view === 'admin' ? null : h('a', { class: 'footer-admin', href: '#admin', onclick: () => { app.view = 'admin'; setTimeout(render); }, text: 'Admin' })),
   ].filter(Boolean));
   window.scrollTo(0, scroll);
   if (focusId) document.getElementById(focusId)?.focus();
