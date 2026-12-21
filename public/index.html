@@ -62,6 +62,16 @@ button { font: inherit; color: inherit; }
 .me input { width: 110px; letter-spacing: .2em; }
 .secret { -webkit-text-security: disc; text-security: disc; }
 textarea { width: 100%; resize: vertical; font-family: ui-monospace, monospace; font-size: 12px; }
+.gbtn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 48px; border: 0; border-radius: 10px; background: #fff; color: #1f1f1f; font-weight: 700; font-size: 16px; cursor: pointer; }
+.gbtn:disabled { opacity: .6; }
+.pinform { display: flex; flex-wrap: wrap; gap: 8px; width: 100%; }
+.pinform select { flex: 1 1 160px; min-width: 0; }
+.link.small { font-size: 13px; font-weight: 600; color: var(--muted); padding: 8px 2px; }
+.via { color: var(--muted); font-weight: 600; font-size: 13px; }
+.accrow { padding: 10px 0; border-bottom: 1px solid var(--line); }
+.acc-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.acc-head code { font-size: 15px; letter-spacing: .15em; font-weight: 700; }
+.accrow input { flex: 1; min-width: 0; }
 .hint { color: var(--muted); font-size: 12px; width: 100%; }
 
 .btn { background: var(--accent); color: var(--accent-ink); border: 0; border-radius: 10px; padding: 10px 14px; font-weight: 700; min-height: 42px; cursor: pointer; }

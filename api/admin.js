@@ -2,7 +2,7 @@ import { handle, refs, runTx, checkPin, httpError, newPin } from '../lib/server.
 import * as E from '../public/engine.js';
 
 // POST { adminPin, action, ...payload }
-// action: check | import | protected | start | undo | skip | reset | pins | regenPin
+// action: check | import | protected | start | undo | skip | reset | pins | access | regenPin | setEmail
 export default (req, res) => handle(req, res, async (body) => {
   const { adminPin, action } = body;
   if (!process.env.ADMIN_PIN) throw httpError(500, 'Falta la variable ADMIN_PIN en Vercel.');
@@ -31,6 +31,7 @@ export default (req, res) => handle(req, res, async (body) => {
           const keep = ids.filter((id) => next.teams[tid].players.some((p) => p.id === id));
           if (keep.length) next = E.setProtected(next, tid, keep);
         }
+        next.google = Object.fromEntries(Object.keys(sec.emails || {}).filter((t) => next.teams[t]).map((t) => [t, true]));
         tx.set(draft, next);
         const pins = { ...(sec.pins || {}) };
         for (const tid of Object.keys(next.teams)) if (!pins[tid]) pins[tid] = newPin();
@@ -61,6 +62,26 @@ export default (req, res) => handle(req, res, async (body) => {
 
       case 'pins':
         return { pins: sec.pins || {} };
+
+      case 'access':
+        return { pins: sec.pins || {}, emails: sec.emails || {} };
+
+      case 'setEmail': {
+        const st = need();
+        const tid = String(body.teamId);
+        if (!st.teams[tid]) throw httpError(404, 'Mánager desconocido.');
+        const email = String(body.email || '').trim().toLowerCase();
+        if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw httpError(400, 'Ese email no parece válido.');
+        const emails = { ...(sec.emails || {}) };
+        if (email) {
+          const other = Object.keys(emails).find((k) => k !== tid && emails[k] === email);
+          if (other) throw httpError(400, `Ese email ya está asignado a ${st.teams[other]?.name || 'otro mánager'}.`);
+          emails[tid] = email;
+        } else delete emails[tid];
+        tx.set(secret, { ...sec, emails, fails: { ...(sec.fails || {}), admin: { count: 0, until: 0 } } });   // documento entero: así se pueden borrar emails
+        tx.set(draft, { ...st, google: Object.fromEntries(Object.keys(emails).filter((t) => st.teams[t]).map((t) => [t, true])) });
+        return { emails, pins: sec.pins || {} };
+      }
 
       case 'regenPin': {
         const tid = String(body.teamId);

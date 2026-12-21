@@ -49,7 +49,7 @@ const app = {
   protEdits: {},                        // admin: teamId -> Set(playerIds)
   importText: '',
   form: {},                             // valores de formularios que sobreviven a cada render
-  pins: null,
+  access: null,                        // admin: { pins, emails }
   busy: false,
 };
 const root = document.getElementById('app');
@@ -98,29 +98,54 @@ function liveBanner(d) {
     nextId ? h('div', { class: 'live-next', text: `Después: ${d.teams[nextId].name}${nextId === ct.teamId ? ' (repite)' : ''}` }) : null);
 }
 
+const GOOGLE_G = '<svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>';
+
+function logout() {
+  if (app.me?.via === 'google') app.backend.logout?.();
+  app.me = null; store.set('uesita.me', null); render();
+}
+
 function identityBar(d) {
   if (app.view === 'admin') return null;
   if (app.me && d && d.teams[app.me.teamId]) {
     return h('div', { class: 'me' },
-      h('span', {}, 'Eres ', h('strong', { text: d.teams[app.me.teamId].name })),
-      h('button', { class: 'link', onclick: () => { app.me = null; store.set('uesita.me', null); render(); }, text: 'Salir' }));
+      h('span', {}, 'Eres ', h('strong', { text: d.teams[app.me.teamId].name }), app.me.via === 'google' ? h('span', { class: 'via', text: ' · Google' }) : null),
+      h('button', { class: 'link', onclick: logout, text: 'Salir' }));
   }
   if (!d) return null;
-  const sel = h('select', { id: 'login-team', 'aria-label': 'Tu equipo', onchange: (e) => { app.form.team = e.target.value; } }, h('option', { value: '', text: '¿Quién eres?' }),
-    Object.values(d.teams).sort((a, b) => a.name.localeCompare(b.name, 'es')).map((t) => h('option', { value: t.id, text: t.name })));
-  sel.value = app.form.team || '';
-  // type=text (con puntos por CSS) para que el navegador no autorrellene aquí la contraseña guardada del admin.
-  const pin = h('input', { id: 'login-pin', class: 'secret', type: 'text', inputmode: 'numeric', autocomplete: 'one-time-code', name: 'team-pin', maxlength: '6', placeholder: 'PIN', 'aria-label': 'PIN de tu equipo', oninput: (e) => { e.target.value = e.target.value.replace(/\D/g, ''); app.form.pin = e.target.value; } });
-  pin.value = app.form.pin || '';
-  const go = async () => {
-    if (!sel.value) return toast('Elige tu equipo.', 'error');
-    if (!/^\d{6}$/.test(pin.value.trim())) return toast('El PIN tiene 6 cifras.', 'error');
-    const r = await act(() => app.backend.login(sel.value, pin.value.trim()));
-    if (!r) { app.form.pin = ''; render(); }
-    if (r) { app.me = { teamId: sel.value, pin: pin.value.trim() }; store.set('uesita.me', app.me); app.form = {}; toast(`Hola, ${r.name}`, 'ok'); render(); }
-  };
-  return h('form', { class: 'me login', onsubmit: (e) => { e.preventDefault(); go(); } },
-    sel, pin, h('button', { class: 'btn', type: 'submit', disabled: app.busy, text: 'Entrar' }),
+  const google = d.google || {};
+  const pinTeams = Object.values(d.teams).filter((t) => !google[t.id]).sort((a, b) => a.name.localeCompare(b.name, 'es'));
+
+  const gBtn = h('button', { class: 'gbtn', type: 'button', disabled: app.busy, onclick: async () => {
+    const r = await act(() => app.backend.googleLogin());
+    if (r) { app.me = { teamId: r.teamId, via: 'google' }; store.set('uesita.me', app.me); toast(`Hola, ${r.name}`, 'ok'); render(); }
+  } });
+  gBtn.innerHTML = GOOGLE_G;
+  gBtn.append(h('span', { text: 'Entrar con Google' }));
+
+  const showPin = app.backend.kind === 'demo' || (pinTeams.length && (app.form.showPin || !Object.keys(google).length));
+  let pinForm = null;
+  if (showPin) {
+    const sel = h('select', { id: 'login-team', 'aria-label': 'Tu equipo', onchange: (e) => { app.form.team = e.target.value; } }, h('option', { value: '', text: '¿Quién eres?' }),
+      pinTeams.map((t) => h('option', { value: t.id, text: t.name })));
+    sel.value = app.form.team || '';
+    // type=text (con puntos por CSS) para que el navegador no autorrellene aquí la contraseña guardada del admin.
+    const pin = h('input', { id: 'login-pin', class: 'secret', type: 'text', inputmode: 'numeric', autocomplete: 'one-time-code', name: 'team-pin', maxlength: '6', placeholder: 'PIN', 'aria-label': 'PIN de tu equipo', oninput: (e) => { e.target.value = e.target.value.replace(/\D/g, ''); app.form.pin = e.target.value; } });
+    pin.value = app.form.pin || '';
+    const go = async () => {
+      if (!sel.value) return toast('Elige tu equipo.', 'error');
+      if (!/^\d{6}$/.test(pin.value.trim())) return toast('El PIN tiene 6 cifras.', 'error');
+      const r = await act(() => app.backend.login(sel.value, pin.value.trim()));
+      if (!r) { app.form.pin = ''; render(); return; }
+      app.me = { teamId: sel.value, pin: pin.value.trim(), via: 'pin' }; store.set('uesita.me', app.me); app.form = {}; toast(`Hola, ${r.name}`, 'ok'); render();
+    };
+    pinForm = h('form', { class: 'pinform', onsubmit: (e) => { e.preventDefault(); go(); } },
+      sel, pin, h('button', { class: 'btn', type: 'submit', disabled: app.busy, text: 'Entrar' }));
+  }
+  return h('div', { class: 'me login' },
+    app.backend.kind === 'demo' ? null : gBtn,
+    pinForm,
+    !showPin && pinTeams.length ? h('button', { class: 'link small', type: 'button', onclick: () => { app.form.showPin = true; render(); }, text: 'Mi equipo entra con PIN' }) : null,
     app.backend.kind === 'demo' ? h('span', { class: 'hint', text: 'Demo: cualquier PIN vale' }) : null);
 }
 
@@ -339,19 +364,34 @@ function adminView(d) {
       })));
   }
 
-  // PINs
+  // Accesos: cuenta de Google o PIN
   if (d) {
-    const url = location.href.split('#')[0];
-    sections.push(h('section', { class: 'panel' }, h('h2', { text: '3 · PINs de los mánagers' }),
-      h('p', { class: 'muted', text: 'Mándale a cada uno su PIN por privado. Con él entra desde el móvil y solo puede elegir en su turno.' }),
-      app.pins ? h('div', {}, Object.values(d.teams).sort((a, b) => a.rank - b.rank).map((t) => h('div', { class: 'pinrow' },
-        h('span', { class: 'card-title', text: t.name }), h('code', { text: app.pins[t.id] || '—' }),
-        h('button', { class: 'link', onclick: async () => {
-          const msg = `Draft de Invierno Uesita 🔁\nEnlace: ${url}\nTu equipo: ${t.name}\nTu PIN: ${app.pins[t.id]}\n(No lo compartas)`;
-          copyText(msg, 'Mensaje copiado');
-        }, text: 'Copiar mensaje' }),
-        h('button', { class: 'link', onclick: async () => { if (!(await ask(`¿Generar un PIN nuevo para ${t.name}? El anterior dejará de valer.`, 'Generar'))) return; const r = await A('regenPin', { teamId: t.id }); if (r) { app.pins = r.pins; render(); } }, text: 'Nuevo' }))))
-        : h('button', { class: 'btn ghost', onclick: async () => { const r = await A('pins'); if (r) { app.pins = r.pins; render(); } }, text: 'Ver PINs' })));
+    const url = location.href.split('#')[0].split('?')[0];
+    const acc = app.access;
+    sections.push(h('section', { class: 'panel' }, h('h2', { text: '3 · Acceso de los mánagers' }),
+      h('p', { class: 'muted', text: 'Con un Gmail asignado, el mánager entra con su cuenta de Google y su PIN deja de valer. Sin Gmail, entra con PIN.' }),
+      acc ? h('div', {}, Object.values(d.teams).sort((a, b) => a.rank - b.rank).map((t) => {
+        const saved = acc.emails[t.id] || '';
+        const key = 'email-' + t.id;
+        const val = app.form[key] ?? saved;
+        const input = h('input', { id: key, type: 'email', inputmode: 'email', autocomplete: 'off', placeholder: 'gmail del mánager', value: val, oninput: (e) => { app.form[key] = e.target.value; render(); } });
+        const dirty = val.trim().toLowerCase() !== saved;
+        const msg = saved
+          ? `Draft de Invierno Uesita 🔁\nEnlace: ${url}\nEntra con tu cuenta de Google (${saved}).`
+          : `Draft de Invierno Uesita 🔁\nEnlace: ${url}\nTu equipo: ${t.name}\nTu PIN: ${acc.pins[t.id]}\n(No lo compartas)`;
+        return h('div', { class: 'accrow' },
+          h('div', { class: 'acc-head' }, h('span', { class: 'card-title', text: t.name }),
+            saved ? h('span', { class: 'badge b-ok', text: 'Google' }) : h('code', { text: acc.pins[t.id] || '—' })),
+          h('div', { class: 'row' }, input,
+            h('button', { class: 'btn', disabled: !dirty || app.busy, onclick: async () => {
+              const r = await A('setEmail', { teamId: t.id, email: val }, val.trim() ? `${t.name} entrará con Google` : `${t.name} vuelve a entrar con PIN`);
+              if (r) { app.access = { pins: r.pins, emails: r.emails }; delete app.form[key]; render(); }
+            }, text: 'Guardar' })),
+          h('div', { class: 'row' },
+            h('button', { class: 'link', onclick: () => copyText(msg, 'Mensaje copiado'), text: 'Copiar mensaje' }),
+            saved ? null : h('button', { class: 'link', onclick: async () => { if (!(await ask(`¿Generar un PIN nuevo para ${t.name}? El anterior dejará de valer.`, 'Generar'))) return; const r = await A('regenPin', { teamId: t.id }); if (r) { app.access = { ...acc, pins: r.pins }; render(); } }, text: 'PIN nuevo' })));
+      }))
+        : h('button', { class: 'btn ghost', onclick: async () => { const r = await A('access'); if (r) { app.access = { pins: r.pins || {}, emails: r.emails || {} }; render(); } }, text: 'Ver accesos' })));
   }
 
   return h('div', {}, h('div', { class: 'row between' }, h('h1', { class: 'admin-title', text: 'Admin' }),
@@ -415,6 +455,10 @@ export async function start(backendPromise) {
     root.replaceChildren(h('p', { class: 'empty', text: 'No se ha podido conectar: ' + (e.message || e) }));
     return;
   }
+  // Si la sesión de Google se ha cerrado o caducado, se olvida quién eras.
+  app.backend.onAuth?.((user) => {
+    if (!user && app.me?.via === 'google') { app.me = null; store.set('uesita.me', null); render(); }
+  });
   const timer = setTimeout(() => { if (!app.draft) toast('La conexión está tardando. Revisa tu cobertura.', 'warn'); }, 10000);
   app.backend.subscribe((d) => {
     clearTimeout(timer);

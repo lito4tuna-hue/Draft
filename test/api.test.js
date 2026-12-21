@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { __setDbForTests } from '../lib/server.js';
+import { __setDbForTests, __setAuthForTests } from '../lib/server.js';
 import login from '../api/login.js';
 import pick from '../api/pick.js';
 import admin from '../api/admin.js';
@@ -92,4 +92,43 @@ test('reimportar con fresh borra protegidos', async () => {
   assert.equal(db.data.get('drafts/uesita').protected[t.id].length, 5);
   await call(admin, { adminPin: '4321', action: 'import', teams: data.teams, fresh: true });
   assert.equal(db.data.get('drafts/uesita').protected[t.id], undefined);
+});
+
+test('acceso con Google: email asignado entra, PIN deja de valer', async () => {
+  process.env.ADMIN_PIN = '4321';
+  const db = fakeDb();
+  __setDbForTests(db);
+  __setAuthForTests({ verifyIdToken: async (t) => (t === 'tok-pau' ? { email: 'Bobe1018@gmail.com', email_verified: true } : t === 'tok-otro' ? { email: 'nadie@gmail.com', email_verified: true } : Promise.reject(new Error('bad'))) });
+  const callH = async (h, body, token) => {
+    let status = 0, json = null;
+    const res = { setHeader() {}, status(s) { status = s; return this; }, json(j) { json = j; } };
+    await h({ method: 'POST', body, headers: token ? { authorization: 'Bearer ' + token } : {} }, res);
+    return { status, ...json };
+  };
+  await callH(admin, { adminPin: '4321', action: 'import', teams: data.teams });
+  const pau = '6897569';
+  const r1 = await callH(admin, { adminPin: '4321', action: 'setEmail', teamId: pau, email: 'BOBE1018@gmail.com ' });
+  assert.equal(r1.emails[pau], 'bobe1018@gmail.com');
+  assert.equal(db.data.get('drafts/uesita').google[pau], true);
+  assert.ok(!JSON.stringify(db.data.get('drafts/uesita')).includes('bobe1018'), 'el email no se publica');
+  const { pins } = await callH(admin, { adminPin: '4321', action: 'access' });
+  assert.equal((await callH(login, { teamId: pau, pin: pins[pau] })).status, 403);
+  const g = await callH(login, {}, 'tok-pau');
+  assert.equal(g.teamId, pau);
+  assert.equal((await callH(login, {}, 'tok-otro')).status, 403);
+  assert.equal((await callH(login, {}, 'tok-malo')).status, 401);
+  // email repetido
+  assert.match((await callH(admin, { adminPin: '4321', action: 'setEmail', teamId: '5167986', email: 'bobe1018@gmail.com' })).error, /ya está asignado/);
+  // robo con Google en su turno
+  for (const t of data.teams) await callH(admin, { adminPin: '4321', action: 'protected', teamId: t.id, playerIds: t.players.slice(0, 5).map((p) => p.id) });
+  await callH(admin, { adminPin: '4321', action: 'start' });
+  let st = db.data.get('drafts/uesita');
+  while (st.order[st.turn] !== pau) { await callH(admin, { adminPin: '4321', action: 'skip' }); st = db.data.get('drafts/uesita'); }
+  const victim = data.teams.find((t) => t.id === '9894335');
+  const ok = await callH(pick, { playerId: victim.players[8].id }, 'tok-pau');
+  assert.equal(ok.ok, true);
+  // quitar el email vuelve al PIN
+  await callH(admin, { adminPin: '4321', action: 'setEmail', teamId: pau, email: '' });
+  assert.equal(db.data.get('drafts/uesita').google[pau], undefined);
+  assert.equal((await callH(login, { teamId: pau, pin: pins[pau] })).ok, true);
 });
