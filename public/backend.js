@@ -21,12 +21,17 @@ export async function firebaseBackend(cfg) {
   const auth = A.getAuth(app);
   try { await A.setPersistence(auth, A.browserLocalPersistence); } catch { /* sin almacenamiento */ }
   const ref = doc(fs, 'drafts', cfg.draftId || 'uesita');
+  const scoresRef = doc(fs, 'drafts', (cfg.draftId || 'uesita') + '-scores');
   const authHeaders = async () => (auth.currentUser ? { Authorization: 'Bearer ' + (await auth.currentUser.getIdToken()) } : {});
   return {
     kind: 'firebase',
     subscribe(cb, onError) {
       return onSnapshot(ref, (snap) => cb(snap.exists() ? snap.data() : null), (e) => onError && onError(e));
     },
+    subscribeScores(cb) {
+      return onSnapshot(scoresRef, (snap) => cb((snap.exists() && snap.data().best) || {}), () => cb({}));
+    },
+    score: async (teamId, pin, secs, hits) => post('/api/score', { teamId, pin, secs, hits }, await authHeaders()),
     onAuth(cb) { return A.onAuthStateChanged(auth, cb); },
     async googleLogin() {
       const provider = new A.GoogleAuthProvider();
@@ -46,6 +51,9 @@ export function demoBackend(seed) {
   let state = seed.state;
   const pins = {};
   const emails = {};
+  const scoreListeners = new Set();
+  // Marcas de ejemplo para la demo
+  const best = seed.scores || {};
   const listeners = new Set();
   const emit = () => listeners.forEach((cb) => cb(state));
   const wait = () => new Promise((r) => setTimeout(r, 180));
@@ -53,6 +61,15 @@ export function demoBackend(seed) {
     kind: 'demo',
     subscribe(cb) { listeners.add(cb); setTimeout(() => cb(state), 0); return () => listeners.delete(cb); },
     onAuth() { return () => {}; },
+    subscribeScores(cb) { scoreListeners.add(cb); setTimeout(() => cb({ ...best }), 0); return () => scoreListeners.delete(cb); },
+    async score(teamId, _pin, secs, hits) {
+      await wait();
+      const prev = best[teamId];
+      const record = !prev || secs < prev.secs || (secs === prev.secs && hits < prev.hits);
+      best[teamId] = record ? { secs, hits, at: Date.now(), wins: (prev?.wins || 0) + 1 } : { ...prev, wins: prev.wins + 1 };
+      scoreListeners.forEach((cb) => cb({ ...best }));
+      return { record, best: best[teamId] };
+    },
     async googleLogin() { throw new Error('En la demo se entra con PIN.'); },
     async logout() {},
     async login(teamId) { await wait(); return { teamId, name: state.teams[teamId].name }; },

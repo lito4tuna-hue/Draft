@@ -18,3 +18,8 @@ export function makeDemoState(data) {
   s.turnStartedAt = now - 7 * 60000 - 12000;
   return s;
 }
+
+export function demoScores(state) {
+  const ids = Object.keys(state.teams);
+  return { [ids[2]]: { secs: 19, hits: 15, wins: 3 }, [ids[6]]: { secs: 24, hits: 16, wins: 1 }, [ids[9]]: { secs: 31, hits: 18, wins: 2 } };
+}

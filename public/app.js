@@ -1,5 +1,5 @@
 import * as E from './engine.js';
-import { DRAFT_AT } from './game.js';
+import { DRAFT_AT, startGame } from './game.js';
 
 const POS = ['PT', 'DF', 'MC', 'DL'];
 const POS_NAME = { PT: 'Porteros', DF: 'Defensas', MC: 'Centrocampistas', DL: 'Delanteros' };
@@ -44,7 +44,8 @@ const app = {
   draft: null,
   me: store.get('uesita.me'),          // { teamId, pin, name }
   adminPin: null,
-  view: location.hash === '#admin' ? 'admin' : 'board',
+  view: location.hash === '#admin' ? 'admin' : 'boot',   // boot → login | game | board…
+  scores: {},                           // mejores marcas del minijuego por equipo
   expanded: new Set(),
   protEdits: {},                        // admin: teamId -> Set(playerIds)
   importText: '',
@@ -102,7 +103,57 @@ const GOOGLE_G = '<svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="t
 
 function logout() {
   if (app.me?.via === 'google') app.backend.logout?.();
-  app.me = null; store.set('uesita.me', null); render();
+  app.me = null; store.set('uesita.me', null);
+  app.view = 'login'; render();
+}
+
+// ---------- flujo: login → minijuego → draft ----------
+const params = new URLSearchParams(location.search);
+const ss = {
+  get(k) { try { return sessionStorage.getItem(k); } catch { return null; } },
+  set(k, v) { try { sessionStorage.setItem(k, v); } catch { /* */ } },
+};
+let gameStop = null;
+
+function afterLogin() {
+  const wantGame = params.has('juego') || (Date.now() < DRAFT_AT && !params.has('draft') && !ss.get('uesita.juegoVisto'));
+  if (wantGame) mountGame(); else { app.view = 'board'; render(); }
+}
+
+function leaveGame() {
+  if (gameStop) { gameStop(); gameStop = null; }
+  root.classList.remove('is-game');
+  ss.set('uesita.juegoVisto', '1');
+  app.view = 'board';
+  render();
+  window.scrollTo(0, 0);
+}
+
+function ranking() {
+  const d = app.draft;
+  return Object.entries(app.scores || {})
+    .filter(([tid]) => d?.teams[tid])
+    .map(([tid, x]) => ({ teamId: tid, name: d.teams[tid].name, secs: x.secs, hits: x.hits, wins: x.wins || 0, me: tid === app.me?.teamId }))
+    .sort((a, b) => a.secs - b.secs || a.hits - b.hits);
+}
+
+function mountGame() {
+  app.view = 'game';
+  closeSheet();
+  const name = app.me && app.draft?.teams[app.me.teamId]?.name;
+  gameStop = startGame(root, {
+    drawAt: DRAFT_AT,
+    who: name ? `Jugando como ${name}` : '',
+    onTime: () => { if (!params.has('juego')) leaveGame(); },
+    onSkip: leaveGame,
+    onDraft: leaveGame,
+    onWin: async ({ secs, hits }) => {
+      if (!app.me) return null;
+      const r = await app.backend.score(app.me.teamId, app.me.pin, secs, hits);
+      await new Promise((res) => setTimeout(res, 400));   // deja llegar la actualización del ranking
+      return { ...r, ranking: ranking() };
+    },
+  });
 }
 
 function identityBar(d) {
@@ -113,44 +164,12 @@ function identityBar(d) {
       h('button', { class: 'link', onclick: logout, text: 'Salir' }));
   }
   if (!d) return null;
-  const google = d.google || {};
-  const pinTeams = Object.values(d.teams).filter((t) => !google[t.id]).sort((a, b) => a.name.localeCompare(b.name, 'es'));
-
-  const gBtn = h('button', { class: 'gbtn', type: 'button', disabled: app.busy, onclick: async () => {
-    const r = await act(() => app.backend.googleLogin());
-    if (r) { app.me = { teamId: r.teamId, via: 'google' }; store.set('uesita.me', app.me); toast(`Hola, ${r.name}`, 'ok'); render(); }
-  } });
-  gBtn.innerHTML = GOOGLE_G;
-  gBtn.append(h('span', { text: 'Entrar con Google' }));
-
-  const showPin = app.backend.kind === 'demo' || (pinTeams.length && (app.form.showPin || !Object.keys(google).length));
-  let pinForm = null;
-  if (showPin) {
-    const sel = h('select', { id: 'login-team', 'aria-label': 'Tu equipo', onchange: (e) => { app.form.team = e.target.value; } }, h('option', { value: '', text: '¿Quién eres?' }),
-      pinTeams.map((t) => h('option', { value: t.id, text: t.name })));
-    sel.value = app.form.team || '';
-    // type=text (con puntos por CSS) para que el navegador no autorrellene aquí la contraseña guardada del admin.
-    const pin = h('input', { id: 'login-pin', class: 'secret', type: 'text', inputmode: 'numeric', autocomplete: 'one-time-code', name: 'team-pin', maxlength: '6', placeholder: 'PIN', 'aria-label': 'PIN de tu equipo', oninput: (e) => { e.target.value = e.target.value.replace(/\D/g, ''); app.form.pin = e.target.value; } });
-    pin.value = app.form.pin || '';
-    const go = async () => {
-      if (!sel.value) return toast('Elige tu equipo.', 'error');
-      if (!/^\d{6}$/.test(pin.value.trim())) return toast('El PIN tiene 6 cifras.', 'error');
-      const r = await act(() => app.backend.login(sel.value, pin.value.trim()));
-      if (!r) { app.form.pin = ''; render(); return; }
-      app.me = { teamId: sel.value, pin: pin.value.trim(), via: 'pin' }; store.set('uesita.me', app.me); app.form = {}; toast(`Hola, ${r.name}`, 'ok'); render();
-    };
-    pinForm = h('form', { class: 'pinform', onsubmit: (e) => { e.preventDefault(); go(); } },
-      sel, pin, h('button', { class: 'btn', type: 'submit', disabled: app.busy, text: 'Entrar' }));
-  }
-  return h('div', { class: 'me login' },
-    app.backend.kind === 'demo' ? null : gBtn,
-    pinForm,
-    !showPin && pinTeams.length ? h('button', { class: 'link small', type: 'button', onclick: () => { app.form.showPin = true; render(); }, text: 'Mi equipo entra con PIN' }) : null,
-    app.backend.kind === 'demo' ? h('span', { class: 'hint', text: 'Demo: cualquier PIN vale' }) : null);
+  return h('div', { class: 'me' }, h('span', { class: 'muted', text: 'Estás mirando sin entrar.' }),
+    h('button', { class: 'link', onclick: () => { app.view = 'login'; render(); }, text: 'Entrar' }));
 }
 
 function tabs() {
-  const items = [['board', 'Rivales'], ['order', 'Orden'], ['history', 'Historial'], ['teams', 'Plantillas']];
+  const items = [['board', 'Rivales'], ['order', 'Orden'], ['history', 'Historial'], ['teams', 'Plantillas'], ['ranking', 'Ranking']];
   return h('nav', { class: 'tabs' }, items.map(([k, label]) =>
     h('button', { class: app.view === k ? 'on' : '', onclick: () => { app.view = k; render(); }, text: label })));
 }
@@ -398,10 +417,88 @@ function adminView(d) {
     h('a', { class: 'admin-back', href: '#', onclick: (e) => { e.preventDefault(); location.hash = ''; app.view = 'board'; render(); }, text: 'Ver el draft →' })), sections);
 }
 
+// ---------- pantalla de login ----------
+function loginView(d) {
+  const ms = DRAFT_AT - Date.now();
+  const mins = Math.max(0, Math.ceil(ms / 60000));
+  const google = d?.google || {};
+  const pinTeams = d ? Object.values(d.teams).filter((t) => !google[t.id]).sort((a, b) => a.name.localeCompare(b.name, 'es')) : [];
+  const gBtn = h('button', { class: 'gbtn', type: 'button', disabled: app.busy || app.backend.kind === 'demo', onclick: async () => {
+    app.form.loginError = '';
+    try {
+      app.busy = true; render();
+      const r = await app.backend.googleLogin();
+      app.me = { teamId: r.teamId, via: 'google' }; store.set('uesita.me', app.me);
+      toast(`Hola, ${r.name}`, 'ok');
+      app.busy = false;
+      afterLogin();
+    } catch (e) {
+      app.busy = false;
+      const m = e.message || String(e);
+      app.form.loginError = /popup-closed|cancelled-popup|user-cancelled/.test(m) ? '' : /popup-blocked/.test(m) ? 'El navegador ha bloqueado la ventana de Google. Permite las ventanas emergentes o abre la web en Chrome o Safari.' : m;
+      render();
+    }
+  } });
+  gBtn.innerHTML = GOOGLE_G;
+  gBtn.append(h('span', { text: 'Entrar con Google' }));
+
+  let pinForm = null;
+  if (pinTeams.length && (app.form.showPin || app.backend.kind === 'demo')) {
+    const sel = h('select', { id: 'login-team', 'aria-label': 'Tu equipo', onchange: (e) => { app.form.team = e.target.value; } }, h('option', { value: '', text: '¿Cuál es tu equipo?' }),
+      pinTeams.map((t) => h('option', { value: t.id, text: t.name })));
+    sel.value = app.form.team || '';
+    const pin = h('input', { id: 'login-pin', class: 'secret', type: 'text', inputmode: 'numeric', autocomplete: 'one-time-code', name: 'team-pin', maxlength: '6', placeholder: 'PIN', 'aria-label': 'PIN de tu equipo', oninput: (e) => { e.target.value = e.target.value.replace(/\D/g, ''); app.form.pin = e.target.value; } });
+    pin.value = app.form.pin || '';
+    pinForm = h('form', { class: 'pinform', onsubmit: async (e) => {
+      e.preventDefault();
+      if (!sel.value) return toast('Elige tu equipo.', 'error');
+      if (!/^\d{6}$/.test(pin.value.trim()) && app.backend.kind !== 'demo') return toast('El PIN tiene 6 cifras.', 'error');
+      const r = await act(() => app.backend.login(sel.value, pin.value.trim()));
+      if (!r) { app.form.pin = ''; render(); return; }
+      app.me = { teamId: sel.value, pin: pin.value.trim(), via: 'pin' }; store.set('uesita.me', app.me); app.form = {};
+      toast(`Hola, ${r.name}`, 'ok');
+      afterLogin();
+    } }, sel, pin, h('button', { class: 'btn', type: 'submit', disabled: app.busy, text: 'Entrar' }));
+  }
+
+  return h('section', { class: 'login-screen' },
+    h('img', { class: 'login-crest', src: 'escudo.png', alt: 'Escudo del U.E. Sant Andreu', width: '120', height: '123' }),
+    h('h1', { class: 'login-title', text: 'UESITA' }),
+    h('div', { class: 'login-sub', text: 'DRAFT DE INVIERNO' }),
+    ms > 0 ? h('div', { class: 'login-count' }, 'Empieza en ', h('strong', { text: `${Math.floor(mins / 60)} h ${String(mins % 60).padStart(2, '0')} min` }), ' · miércoles 23, 20:00') : h('div', { class: 'login-count' }, h('strong', { text: '¡El draft está abierto!' })),
+    h('div', { class: 'login-card' },
+      h('p', { class: 'login-lead', text: 'Entra con el Gmail que diste al admin para jugar al minijuego y robar en el draft.' }),
+      gBtn,
+      app.form.loginError ? h('p', { class: 'login-error', text: app.form.loginError }) : null,
+      pinForm,
+      pinTeams.length && !app.form.showPin && app.backend.kind !== 'demo' ? h('button', { class: 'link small', type: 'button', onclick: () => { app.form.showPin = true; render(); }, text: 'Mi equipo todavía entra con PIN' }) : null,
+      app.backend.kind === 'demo' ? h('span', { class: 'hint', text: 'Demo: entra con cualquier equipo y cualquier PIN' }) : null),
+    h('button', { class: 'link small spect', type: 'button', onclick: () => { app.view = 'board'; render(); }, text: 'Solo quiero mirar el draft' }));
+}
+
+function rankingView() {
+  const list = ranking();
+  if (!list.length) return h('p', { class: 'empty', text: 'Nadie ha adiestrado todavía a Carrasco Perro.' });
+  return h('div', {}, h('p', { class: 'lead', text: 'Mejor tiempo de cada mánager adiestrando a Carrasco Perro.' }),
+    h('div', { class: 'card' }, h('div', { class: 'card-body rank-list' }, list.map((x, i) => h('div', { class: `rk ${x.me ? 'me' : ''}` },
+      h('span', { class: 'rk-pos', text: ['🥇', '🥈', '🥉'][i] || `${i + 1}.` }),
+      h('span', { class: 'rk-name', text: x.name }),
+      h('span', { class: 'rk-meta', text: `${x.hits} golpes · ${x.wins} ${x.wins === 1 ? 'vez' : 'veces'}` }),
+      h('span', { class: 'rk-time', text: `${x.secs} s` }))))),
+    Date.now() < DRAFT_AT ? h('button', { class: 'btn', onclick: mountGame, text: '🎮 Jugar otra vez' }) : null);
+}
+
 // ---------- render ----------
 function render() {
-  if (!app.backend) return;   // aún no ha arrancado (p. ej. mientras se muestra el minijuego)
+  if (!app.backend) return;   // aún no ha arrancado
+  if (app.view === 'game' || app.view === 'boot') return;   // el minijuego pinta su propia pantalla
   const d = app.draft;
+  if (app.view === 'login') {
+    root.replaceChildren(loginView(d), h('footer', { class: 'login-foot' },
+      h('a', { class: 'credit', href: 'https://www.cerocaos.es/', target: '_blank', rel: 'noopener' },
+        'Desarrollado por', h('img', { src: 'cerocaos.png', alt: '', width: '17', height: '22' }), h('strong', { text: 'CeroCaos' }))));
+    return;
+  }
   const scroll = window.scrollY;
   const focusId = document.activeElement && document.activeElement.id;
   root.replaceChildren(...[
@@ -414,11 +511,11 @@ function render() {
       ? h('button', { class: 'btn ghost demo-btn', onclick: () => { app.me = { teamId: E.currentTurn(d).teamId, pin: '0' }; store.set('uesita.me', app.me); render(); }, text: 'Demo: ponerme en la piel de quien elige' }) : null,
     identityBar(d),
     app.view === 'admin' ? null : tabs(),
-    h('main', {}, app.view === 'admin' ? adminView(d) : { board: boardView, order: orderView, history: historyView, teams: teamsView }[app.view](d)),
+    h('main', {}, app.view === 'admin' ? adminView(d) : ({ board: boardView, order: orderView, history: historyView, teams: teamsView, ranking: rankingView }[app.view] || boardView)(d)),
     h('footer', {},
       h('a', { class: 'credit', href: 'https://www.cerocaos.es/', target: '_blank', rel: 'noopener' },
         'Desarrollado por', h('img', { src: 'cerocaos.png', alt: '', width: '17', height: '22' }), h('strong', { text: 'CeroCaos' })),
-      app.view !== 'admin' && Date.now() < DRAFT_AT ? h('a', { class: 'footer-admin', href: '?juego' + (location.search.includes('demo') ? '&demo' : ''), text: '🎮 Volver al minijuego' }) : null,
+      app.view !== 'admin' && Date.now() < DRAFT_AT ? h('button', { class: 'link footer-admin', onclick: mountGame, text: '🎮 Volver al minijuego' }) : null,
       app.view === 'admin' ? null : h('a', { class: 'footer-admin', href: '#admin', onclick: () => { app.view = 'admin'; setTimeout(render); }, text: 'Admin' })),
   ].filter(Boolean));
   window.scrollTo(0, scroll);
@@ -434,7 +531,11 @@ document.addEventListener('touchend', (e) => { const now = Date.now(); if (now -
 setInterval(() => {
   for (const el of document.querySelectorAll('[data-since]')) el.textContent = elapsed(Date.now() - Number(el.dataset.since));
 }, 1000);
-window.addEventListener('hashchange', () => { app.view = location.hash === '#admin' ? 'admin' : (app.view === 'admin' ? 'board' : app.view); render(); });
+window.addEventListener('hashchange', () => {
+  if (location.hash === '#admin') { if (gameStop) { gameStop(); gameStop = null; root.classList.remove('is-game'); } app.view = 'admin'; }
+  else if (app.view === 'admin') app.view = app.me ? 'board' : 'login';
+  render();
+});
 
 // Aviso cuando te toca (vibración + título de la pestaña)
 let lastTurnKey = null;
@@ -455,14 +556,27 @@ export async function start(backendPromise) {
     root.replaceChildren(h('p', { class: 'empty', text: 'No se ha podido conectar: ' + (e.message || e) }));
     return;
   }
+  app.backend.subscribeScores?.((best) => { app.scores = best; if (app.view === 'ranking') render(); });
   // Si la sesión de Google se ha cerrado o caducado, se olvida quién eras.
   app.backend.onAuth?.((user) => {
-    if (!user && app.me?.via === 'google') { app.me = null; store.set('uesita.me', null); render(); }
+    if (!user && app.me?.via === 'google') {
+      app.me = null; store.set('uesita.me', null);
+      if (app.view !== 'admin') { if (gameStop) { gameStop(); gameStop = null; root.classList.remove('is-game'); } app.view = 'login'; }
+      render();
+    }
   });
   const timer = setTimeout(() => { if (!app.draft) toast('La conexión está tardando. Revisa tu cobertura.', 'warn'); }, 10000);
+  let first = true;
   app.backend.subscribe((d) => {
     clearTimeout(timer);
     app.draft = d;
+    if (first) {
+      first = false;
+      if (app.view === 'boot') {
+        if (app.me && d && !d.teams[app.me.teamId]) { app.me = null; store.set('uesita.me', null); }
+        if (app.me) afterLogin(); else app.view = 'login';
+      }
+    }
     if (d && d.status !== 'running') closeSheet();
     if (sheetEl && d && app.me && E.currentTurn(d)?.teamId !== app.me.teamId) closeSheet();
     notifyTurn(d);

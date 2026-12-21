@@ -132,3 +132,24 @@ test('acceso con Google: email asignado entra, PIN deja de valer', async () => {
   assert.equal(db.data.get('drafts/uesita').google[pau], undefined);
   assert.equal((await callH(login, { teamId: pau, pin: pins[pau] })).ok, true);
 });
+
+test('ranking del minijuego: guarda la mejor marca de cada mánager', async () => {
+  process.env.ADMIN_PIN = '4321';
+  const db = fakeDb();
+  __setDbForTests(db);
+  const { default: score } = await import('../api/score.js');
+  await call(admin, { adminPin: '4321', action: 'import', teams: data.teams });
+  const { pins } = await call(admin, { adminPin: '4321', action: 'access' });
+  const t = data.teams[0].id;
+  assert.equal((await call(score, { teamId: t, pin: pins[t], secs: 1, hits: 10 })).status, 400);
+  const a = await call(score, { teamId: t, pin: pins[t], secs: 20, hits: 14 });
+  assert.equal(a.record, true);
+  const b = await call(score, { teamId: t, pin: pins[t], secs: 25, hits: 12 });
+  assert.equal(b.record, false);
+  const c = await call(score, { teamId: t, pin: pins[t], secs: 12, hits: 15 });
+  assert.equal(c.record, true);
+  const best = db.data.get('drafts/uesita-scores').best[t];
+  assert.equal(best.secs, 12);
+  assert.equal(best.wins, 3);
+  assert.equal((await call(score, { teamId: t, pin: '000000', secs: 5, hits: 10 })).status, 401);
+});

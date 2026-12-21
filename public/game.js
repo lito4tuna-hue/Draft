@@ -62,11 +62,18 @@ const store = {
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* */ } },
 };
 
-export function startGame(root, { drawAt = DRAFT_AT, onTime, onSkip }) {
+export function startGame(root, { drawAt = DRAFT_AT, onTime, onSkip, onWin, onDraft, who = '' }) {
   // Precarga de fotogramas para que los cambios sean instantáneos.
   for (const src of Object.values(FRAMES)) { const i = new Image(); i.src = src; }
 
   const wrap = el('div', 'game');
+  // Fondo a pantalla completa: la misma escena desenfocada rellena lo que no ocupa la ilustración.
+  const bg = el('img', 'game-bg');
+  bg.alt = '';
+  bg.src = FRAMES.intro;
+  const top = el('div', 'game-top');
+  const crest = el('img', 'game-crest'); crest.src = 'escudo.png'; crest.alt = '';
+  top.append(crest, el('div', 'game-title', 'UESITA · DRAFT DE INVIERNO'), who ? el('div', 'game-who', who) : null);
   const stage = el('div', 'stage');
   const img = el('img', 'frame');
   img.alt = 'Carrasco Perro, el villano, en un castillo en llamas';
@@ -101,14 +108,16 @@ export function startGame(root, { drawAt = DRAFT_AT, onTime, onSkip }) {
   const note = el('p', 'game-note');
   const skip = el('button', 'skip', 'SALTAR E IR AL DRAFT ▶');
   skip.addEventListener('click', () => onSkip && onSkip());
-  wrap.append(stage, skip, note);
+  const bottom = el('div', 'game-bottom');
+  bottom.append(skip, note);
+  wrap.append(bg, top, stage, bottom);
   root.classList.add('is-game');
   root.replaceChildren(wrap);
 
   // Tamaño: la ilustración entera cabe en la pantalla del móvil.
   const fit = () => {
     const vw = window.innerWidth, vh = window.innerHeight;
-    const w = Math.min(vw, 640, (vh - 130) * ART_W / ART_H);
+    const w = Math.min(vw, 720, (vh - top.offsetHeight - bottom.offsetHeight - 16) * ART_W / ART_H);
     stage.style.width = `${Math.max(280, w)}px`;
     stage.style.setProperty('--u', `${Math.max(280, w) / ART_W}px`);
   };
@@ -145,7 +154,7 @@ export function startGame(root, { drawAt = DRAFT_AT, onTime, onSkip }) {
 
   function render() {
     const want = frame();
-    if (!img.src.endsWith(want)) img.src = want;
+    if (!img.src.endsWith(want)) { img.src = want; bg.src = want; }
     const filled = Math.ceil((Math.max(0, s.hp) / MAX_HP) * SEGMENTS);
     const lvl = s.hp / MAX_HP > 0.5 ? 'g' : s.hp / MAX_HP > 0.25 ? 'y' : 'r';
     segs.forEach((seg, i) => { seg.className = i < filled ? lvl : ''; });
@@ -210,23 +219,31 @@ export function startGame(root, { drawAt = DRAFT_AT, onTime, onSkip }) {
 
   function finish() {
     s.over = true;
-    const secs = Math.round((Date.now() - s.start) / 1000);
-    const best = store.get('uesita.juego.best');
-    const record = !best || secs < best;
-    if (record) store.set('uesita.juego.best', secs);
-    const times = (store.get('uesita.juego.wins') || 0) + 1;
-    store.set('uesita.juego.wins', times);
+    const secs = Math.max(1, Math.round((Date.now() - s.start) / 1000));
+    const hits = s.hits;
+    const title = el('div', 'win-title', '¡ADIESTRADO!');
+    const mine = el('div', 'win-sub', `${hits} golpes · ${secs} s`);
+    const status = el('div', 'win-sub dim', 'Guardando tu marca…');
+    const list = el('ol', 'win-rank');
+    const again = el('button', 'win-btn ghost', 'OTRA VEZ');
+    again.addEventListener('click', reset);
+    const go = el('button', 'win-btn', 'IR AL DRAFT ▶');
+    go.addEventListener('click', () => onDraft && onDraft());
+    const actions = el('div', 'win-actions'); actions.append(again, go);
     setTimeout(() => {
-      win.replaceChildren(
-        el('div', 'win-title', '¡ADIESTRADO!'),
-        el('div', 'win-sub', `${s.hits} golpes · ${secs} s${record ? ' · ¡RÉCORD!' : ''}`),
-        el('div', 'win-sub dim', `Lo has adiestrado ${times} ${times === 1 ? 'vez' : 'veces'}${best && !record ? ` · récord: ${best} s` : ''}`),
-      );
-      const again = el('button', 'win-btn', 'OTRA VEZ');
-      again.addEventListener('click', reset);
-      win.append(again);
+      win.replaceChildren(title, mine, status, list, actions);
       win.hidden = false;
     }, HURT_MS);
+    Promise.resolve(onWin ? onWin({ secs, hits }) : null).then((r) => {
+      if (!r) { status.textContent = 'Entra con tu cuenta para guardar la marca.'; return; }
+      status.textContent = r.record ? '¡NUEVO RÉCORD PERSONAL!' : `Tu mejor marca: ${r.best.secs} s`;
+      status.classList.toggle('dim', !r.record);
+      list.replaceChildren(...(r.ranking || []).slice(0, 6).map((x, i) => {
+        const li = el('li', x.me ? 'me' : '');
+        li.append(el('span', 'pos', `${i + 1}.`), el('span', 'nm', x.name), el('span', 'tm', `${x.secs} s`));
+        return li;
+      }));
+    }).catch((e) => { status.textContent = 'No se ha podido guardar: ' + (e.message || e); });
   }
 
   reset();
