@@ -1,0 +1,17 @@
+{
+  "name": "uesita-draft",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "firebase-admin": "^12.7.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.24.2"
+  }
+}

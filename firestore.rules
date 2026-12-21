@@ -1,0 +1,14 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Estado del draft: lo lee cualquiera con el enlace; solo escribe la API (Admin SDK).
+    match /drafts/{draftId} {
+      allow read: if true;
+      allow write: if false;
+    }
+    // PINs y contadores de fallos: nadie desde el navegador.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

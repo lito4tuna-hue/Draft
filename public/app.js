@@ -1,0 +1,407 @@
+import * as E from './engine.js';
+
+const POS = ['PT', 'DF', 'MC', 'DL'];
+const POS_NAME = { PT: 'Porteros', DF: 'Defensas', MC: 'Centrocampistas', DL: 'Delanteros' };
+
+// ---------- utilidades ----------
+const store = {
+  get(k, d = null) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } },
+  set(k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch { /* sin almacenamiento */ } },
+};
+
+function h(tag, props = {}, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(props || {})) {
+    if (v == null || v === false) continue;
+    if (k === 'class') el.className = v;
+    else if (k === 'text') el.textContent = v;
+    else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+    else if (k === 'value') el.value = v;
+    else if (k === 'checked') el.checked = !!v;
+    else el.setAttribute(k, v === true ? '' : v);
+  }
+  for (const kid of kids.flat(Infinity)) {
+    if (kid == null || kid === false) continue;
+    el.append(kid instanceof Node ? kid : document.createTextNode(String(kid)));
+  }
+  return el;
+}
+
+function elapsed(ms) {
+  const s = Math.max(0, Math.floor(ms / 1000));
+  const hh = Math.floor(s / 3600), mm = Math.floor((s % 3600) / 60), ss = s % 60;
+  if (hh) return `${hh} h ${String(mm).padStart(2, '0')} min`;
+  if (mm) return `${mm} min ${String(ss).padStart(2, '0')} s`;
+  return `${ss} s`;
+}
+const clock = (ts) => new Date(ts).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+const posChip = (pos) => h('span', { class: `pos pos-${pos}`, text: pos });
+
+// ---------- estado de la app ----------
+const app = {
+  backend: null,
+  draft: null,
+  me: store.get('uesita.me'),          // { teamId, pin, name }
+  adminPin: null,
+  view: location.hash === '#admin' ? 'admin' : 'board',
+  expanded: new Set(),
+  protEdits: {},                        // admin: teamId -> Set(playerIds)
+  importText: '',
+  form: {},                             // valores de formularios que sobreviven a cada render
+  pins: null,
+  busy: false,
+};
+const root = document.getElementById('app');
+
+function toast(msg, kind = 'info') {
+  const t = h('div', { class: `toast toast-${kind}`, role: 'status', text: msg });
+  document.body.append(t);
+  setTimeout(() => t.classList.add('show'), 10);
+  setTimeout(() => { t.classList.remove('show'); setTimeout(() => t.remove(), 300); }, kind === 'error' ? 6000 : 3500);
+}
+
+async function act(fn, okMsg) {
+  if (app.busy) return;
+  app.busy = true; render();
+  try { const r = await fn(); if (okMsg) toast(okMsg, 'ok'); return r; }
+  catch (e) { toast(e.message || String(e), 'error'); }
+  finally { app.busy = false; render(); }
+}
+
+// ---------- vistas ----------
+function liveBanner(d) {
+  if (!d) return h('section', { class: 'live' }, h('div', { class: 'live-big', text: 'Draft sin preparar' }), h('div', { class: 'live-sub', text: 'El admin todavía no ha cargado las plantillas.' }));
+  if (d.status === 'setup') {
+    return h('section', { class: 'live' },
+      h('div', { class: 'live-kicker', text: 'Preparación' }),
+      h('div', { class: 'live-big', text: 'Esperando a que el admin lance el draft' }),
+      h('div', { class: 'live-sub', text: `${Object.keys(d.teams).length} mánagers · 2 rondas en serpiente · ${d.order.length} turnos` }));
+  }
+  if (d.status === 'finished') {
+    return h('section', { class: 'live done' },
+      h('div', { class: 'live-kicker', text: 'Terminado' }),
+      h('div', { class: 'live-big', text: 'Draft finalizado' }),
+      h('div', { class: 'live-sub', text: `${d.picks.filter((p) => !p.skipped).length} robos · cerrado a las ${clock(d.finishedAt)}` }));
+  }
+  const ct = E.currentTurn(d);
+  const team = d.teams[ct.teamId];
+  const mine = app.me && app.me.teamId === ct.teamId;
+  const nextId = d.order[ct.turn + 1];
+  return h('section', { class: `live ${mine ? 'mine' : ''}` },
+    h('div', { class: 'live-kicker', text: `Ronda ${ct.round} · Turno ${ct.number} de ${ct.total}` }),
+    mine ? h('div', { class: 'live-big', text: '¡TE TOCA!' }) : h('div', { class: 'live-big' }, 'Eligiendo: ', h('strong', { text: team.name })),
+    h('div', { class: 'live-sub' },
+      mine ? 'Elige a quién robar en la lista de rivales. ' : '',
+      'Lleva ', h('span', { class: 'since', 'data-since': d.turnStartedAt, text: elapsed(Date.now() - d.turnStartedAt) }),
+      ` (desde las ${clock(d.turnStartedAt)})`),
+    nextId ? h('div', { class: 'live-next', text: `Después: ${d.teams[nextId].name}${nextId === ct.teamId ? ' (repite)' : ''}` }) : null);
+}
+
+function identityBar(d) {
+  if (app.view === 'admin') return null;
+  if (app.me && d && d.teams[app.me.teamId]) {
+    return h('div', { class: 'me' },
+      h('span', {}, 'Eres ', h('strong', { text: d.teams[app.me.teamId].name })),
+      h('button', { class: 'link', onclick: () => { app.me = null; store.set('uesita.me', null); render(); }, text: 'Salir' }));
+  }
+  if (!d) return null;
+  const sel = h('select', { id: 'login-team', 'aria-label': 'Tu equipo', onchange: (e) => { app.form.team = e.target.value; } }, h('option', { value: '', text: '¿Quién eres?' }),
+    Object.values(d.teams).sort((a, b) => a.name.localeCompare(b.name, 'es')).map((t) => h('option', { value: t.id, text: t.name })));
+  sel.value = app.form.team || '';
+  const pin = h('input', { id: 'login-pin', type: 'password', inputmode: 'numeric', autocomplete: 'off', maxlength: '6', placeholder: 'PIN', 'aria-label': 'PIN', oninput: (e) => { app.form.pin = e.target.value; } });
+  pin.value = app.form.pin || '';
+  const go = async () => {
+    if (!sel.value) return toast('Elige tu equipo.', 'error');
+    const r = await act(() => app.backend.login(sel.value, pin.value.trim()));
+    if (r) { app.me = { teamId: sel.value, pin: pin.value.trim() }; store.set('uesita.me', app.me); app.form = {}; toast(`Hola, ${r.name}`, 'ok'); render(); }
+  };
+  pin.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); });
+  return h('form', { class: 'me login', onsubmit: (e) => { e.preventDefault(); go(); } },
+    sel, pin, h('button', { class: 'btn', type: 'submit', disabled: app.busy, text: 'Entrar' }),
+    app.backend.kind === 'demo' ? h('span', { class: 'hint', text: 'Demo: cualquier PIN vale' }) : null);
+}
+
+function tabs() {
+  const items = [['board', 'Rivales'], ['order', 'Orden'], ['history', 'Historial'], ['teams', 'Plantillas']];
+  return h('nav', { class: 'tabs' }, items.map(([k, label]) =>
+    h('button', { class: app.view === k ? 'on' : '', onclick: () => { app.view = k; render(); }, text: label })));
+}
+
+function playerRow(p, { onPick, note } = {}) {
+  const cls = `pl pl-${p.status || 'available'}${onPick ? ' pickable' : ''}`;
+  const tag = p.status === 'protected' ? h('span', { class: 'tag', text: '🔒 Protegido' })
+    : p.status === 'stolen' ? h('span', { class: 'tag', text: '↩ Robado' }) : null;
+  const inner = [posChip(p.pos), h('span', { class: 'pl-name', text: p.name }), h('span', { class: 'pl-club', text: p.club }), tag, note, p.warning ? h('span', { class: 'warn', title: p.warning, text: '⚠︎' }) : null];
+  return onPick ? h('button', { class: cls, onclick: onPick }, inner) : h('div', { class: cls }, inner);
+}
+
+function groupByPos(players) {
+  return POS.map((pos) => [pos, players.filter((p) => p.pos === pos)]).filter(([, l]) => l.length)
+    .concat([['?', players.filter((p) => !POS.includes(p.pos))]].filter(([, l]) => l.length));
+}
+
+function boardView(d) {
+  if (!d) return h('p', { class: 'empty', text: 'Todavía no hay datos.' });
+  const ct = E.currentTurn(d);
+  const perspective = ct ? ct.teamId : null;
+  const canPick = !!(ct && app.me && app.me.teamId === ct.teamId && !app.busy);
+  const opts = perspective ? E.optionsFor(d, perspective)
+    : Object.values(d.teams).sort((a, b) => a.rank - b.rank).map((t) => ({ team: t, blocked: null, available: t.players.filter((p) => !(d.protected[t.id] || []).includes(p.id)).length,
+      players: t.players.map((p) => ({ ...p, status: (d.protected[t.id] || []).includes(p.id) ? 'protected' : 'available' })) }));
+
+  const head = ct
+    ? h('p', { class: 'lead' }, canPick ? 'Toca un jugador para robarlo.' : h('span', {}, 'Opciones de ', h('strong', { text: d.teams[ct.teamId].name }), ' en este turno.'))
+    : d.status === 'setup' ? h('p', { class: 'lead', text: 'Listas de protegidos (públicas). Todo lo que no está protegido se podrá robar.' })
+      : h('p', { class: 'lead', text: 'Plantillas tras el draft.' });
+
+  return h('div', {}, head, opts.map((o) => {
+    const open = app.expanded.has(o.team.id) || (canPick && !o.blocked && app.expanded.size === 0 && false);
+    const badge = o.blocked === 'shielded' ? h('span', { class: 'badge b-shield', text: '🛡 Blindado esta ronda' })
+      : o.blocked === 'limit' ? h('span', { class: 'badge b-shield', text: 'Límite de 2 robos' })
+        : ct ? h('span', { class: 'badge b-ok', text: `${o.available} robables` }) : h('span', { class: 'badge', text: `${o.team.players.length} jug.` });
+    const toggle = () => { open ? app.expanded.delete(o.team.id) : app.expanded.add(o.team.id); render(); };
+    return h('article', { class: `card ${o.blocked ? 'blocked' : ''}` },
+      h('button', { class: 'card-head', onclick: toggle, 'aria-expanded': String(open) },
+        h('span', { class: 'rank', text: `${o.team.rank}º` }), h('span', { class: 'card-title', text: o.team.name }), badge, h('span', { class: 'chev', text: open ? '▴' : '▾' })),
+      open ? h('div', { class: 'card-body' }, groupByPos(o.players).map(([pos, list]) => h('div', { class: 'grp' },
+        h('div', { class: 'grp-title', text: POS_NAME[pos] || 'Otros' }),
+        list.map((p) => playerRow(p, { onPick: canPick && !o.blocked && p.status === 'available' ? () => openSheet(p, o.team) : null }))))) : null);
+  }));
+}
+
+function orderView(d) {
+  if (!d) return h('p', { class: 'empty', text: 'Todavía no hay datos.' });
+  const n = Object.keys(d.teams).length;
+  const rows = [];
+  d.order.forEach((tid, i) => {
+    if (i % n === 0) rows.push(h('div', { class: 'round-sep', text: `Ronda ${i / n + 1} · ${i === 0 ? 'del último al primero' : 'del primero al último'}` }));
+    const pick = d.picks[i];
+    const current = d.status === 'running' && i === d.turn;
+    rows.push(h('div', { class: `ord ${current ? 'current' : ''} ${pick ? 'done' : ''}` },
+      h('span', { class: 'ord-n', text: i + 1 }),
+      h('span', { class: 'ord-team', text: d.teams[tid].name }),
+      pick ? (pick.skipped ? h('span', { class: 'ord-pick muted', text: 'saltado' })
+        : h('span', { class: 'ord-pick' }, posChip(pick.player.pos), ` ${pick.player.name} `, h('span', { class: 'muted', text: `de ${d.teams[pick.from].name}` })))
+        : current ? h('span', { class: 'ord-pick now', text: 'eligiendo…' }) : null));
+  });
+  return h('div', {}, rows);
+}
+
+function historyView(d) {
+  if (!d || !d.picks.length) return h('p', { class: 'empty', text: 'Aún no hay robos.' });
+  return h('div', {}, [...d.picks].reverse().map((p) => h('div', { class: 'hist' },
+    h('div', { class: 'hist-top' }, h('span', { class: 'ord-n', text: p.n }), h('strong', { text: d.teams[p.by].name }),
+      h('span', { class: 'muted', text: ` · R${p.round} · ${clock(p.at)} · tardó ${elapsed(p.at - (p.turnStartedAt || p.at))}` })),
+    p.skipped ? h('div', { class: 'muted', text: 'Turno saltado por el admin' })
+      : h('div', {}, 'roba ', posChip(p.player.pos), ' ', h('strong', { text: p.player.name }), ` (${p.player.club}) a `, h('strong', { text: d.teams[p.from].name })),
+    p.warning ? h('div', { class: 'warn-line', text: '⚠︎ ' + p.warning }) : null)));
+}
+
+function teamsView(d) {
+  if (!d) return h('p', { class: 'empty', text: 'Todavía no hay datos.' });
+  const sum = E.summary(d);
+  const copy = d.picks.length ? h('button', { class: 'btn ghost', onclick: () => copyText(E.summaryText(d), 'Resumen copiado. Pégalo en el grupo.'), text: 'Copiar resumen para WhatsApp' }) : null;
+  return h('div', {}, copy, sum.map((r) => {
+    const gained = new Set(r.gained.map((g) => g.player.id));
+    const prot = new Set(d.protected[r.team.id] || []);
+    return h('article', { class: 'card' },
+      h('div', { class: 'card-head static' }, h('span', { class: 'rank', text: `${r.team.rank}º` }), h('span', { class: 'card-title', text: r.team.name }), h('span', { class: 'badge', text: `${r.team.players.length} jug.` })),
+      h('div', { class: 'card-body' },
+        r.gained.length || r.lost.length ? h('div', { class: 'delta' },
+          r.gained.map((g) => h('div', { class: 'plus' }, '＋ ', h('strong', { text: g.player.name }), ` de ${d.teams[g.from].name}`)),
+          r.lost.map((l) => h('div', { class: 'minus' }, '－ ', h('strong', { text: l.player.name }), ` a ${d.teams[l.to].name}`))) : null,
+        groupByPos(r.team.players).map(([pos, list]) => h('div', { class: 'grp' }, h('div', { class: 'grp-title', text: POS_NAME[pos] || 'Otros' }),
+          list.map((p) => playerRow({ ...p, status: prot.has(p.id) ? 'protected' : 'available' }, { note: gained.has(p.id) ? h('span', { class: 'tag new', text: 'Nuevo' }) : null }))))));
+  }));
+}
+
+// ---------- diálogos propios (confirm/prompt no funcionan en todos los navegadores embebidos) ----------
+function ask(message, okLabel = 'Confirmar', danger = false) {
+  return new Promise((resolve) => {
+    let el;
+    const done = (v) => { el.remove(); resolve(v); };
+    el = h('div', { class: 'overlay', onclick: (e) => { if (e.target === el) done(false); } },
+      h('div', { class: 'sheet', role: 'dialog', 'aria-modal': 'true' },
+        h('p', { class: 'sheet-msg', text: message }),
+        h('div', { class: 'sheet-actions' }, h('button', { class: 'btn ghost big', onclick: () => done(false), text: 'Cancelar' }),
+          h('button', { class: `btn big ${danger ? 'danger-fill' : ''}`, onclick: () => done(true), text: okLabel }))));
+    document.body.append(el);
+  });
+}
+async function copyText(text, okMsg) {
+  try { await navigator.clipboard.writeText(text); toast(okMsg, 'ok'); return; } catch { /* sin permiso */ }
+  let el;
+  const ta = h('textarea', { rows: '8', readonly: true });
+  ta.value = text;
+  el = h('div', { class: 'overlay', onclick: (e) => { if (e.target === el) el.remove(); } },
+    h('div', { class: 'sheet', role: 'dialog', 'aria-modal': 'true' }, h('p', { class: 'sheet-msg', text: 'Mantén pulsado para copiar:' }), ta,
+      h('div', { class: 'sheet-actions' }, h('button', { class: 'btn big', onclick: () => el.remove(), text: 'Cerrar' }))));
+  document.body.append(el);
+  ta.select();
+}
+
+// ---------- confirmación de robo ----------
+let sheetEl = null;
+function closeSheet() { if (sheetEl) { sheetEl.remove(); sheetEl = null; } }
+function openSheet(p, fromTeam) {
+  closeSheet();
+  const d = app.draft;
+  const warning = E.goalkeeperWarning(d, app.me.teamId, p);
+  const confirm = h('button', { class: 'btn big', text: 'Confirmar robo' });
+  confirm.addEventListener('click', async () => {
+    confirm.disabled = true;
+    const r = await act(() => app.backend.pick(app.me.teamId, app.me.pin, p.id));
+    closeSheet();
+    if (r) { toast(`Has robado a ${p.name}`, 'ok'); if (r.warning) toast(r.warning, 'warn'); app.expanded.clear(); render(); }
+  });
+  sheetEl = h('div', { class: 'overlay', onclick: (e) => { if (e.target === sheetEl) closeSheet(); } },
+    h('div', { class: 'sheet', role: 'dialog', 'aria-modal': 'true' },
+      h('div', { class: 'sheet-kicker', text: `Turno ${E.currentTurn(d).number} · Ronda ${E.currentTurn(d).round}` }),
+      h('div', { class: 'sheet-title' }, 'Robar a ', h('strong', { text: p.name })),
+      h('div', { class: 'sheet-sub' }, posChip(p.pos), ` ${p.club} · de `, h('strong', { text: fromTeam.name })),
+      warning ? h('div', { class: 'warn-box', text: '⚠︎ ' + warning }) : null,
+      h('p', { class: 'muted small', text: `${fromTeam.name} quedará blindado el resto de la ronda. No se puede deshacer desde aquí.` }),
+      h('div', { class: 'sheet-actions' }, h('button', { class: 'btn ghost big', onclick: closeSheet, text: 'Cancelar' }), confirm)));
+  document.body.append(sheetEl);
+}
+
+// ---------- panel de admin ----------
+function adminView(d) {
+  if (!app.adminPin) {
+    const pin = h('input', { id: 'admin-pin', type: 'password', autocomplete: 'off', placeholder: 'PIN de admin', 'aria-label': 'PIN de admin', oninput: (e) => { app.form.admin = e.target.value; } });
+    pin.value = app.form.admin || '';
+    return h('form', { class: 'panel', onsubmit: async (e) => {
+      e.preventDefault();
+      const r = await act(() => app.backend.admin(pin.value.trim(), 'check'));
+      if (r) { app.adminPin = pin.value.trim(); render(); }
+    } }, h('h2', { text: 'Panel de admin' }), h('div', { class: 'row' }, pin, h('button', { class: 'btn', type: 'submit', text: 'Entrar' })),
+    app.backend.kind === 'demo' ? h('p', { class: 'hint', text: 'Demo: cualquier PIN vale.' }) : null,
+    h('p', {}, h('a', { href: '#', onclick: (e) => { e.preventDefault(); location.hash = ''; app.view = 'board'; render(); }, text: '← Volver al draft' })));
+  }
+  const A = (action, payload, msg) => act(() => app.backend.admin(app.adminPin, action, payload), msg);
+  const sections = [];
+
+  // Control
+  const errs = d ? E.setupErrors(d) : ['Importa las plantillas.'];
+  const ct = d && E.currentTurn(d);
+  sections.push(h('section', { class: 'panel' }, h('h2', { text: 'Control del draft' }),
+    h('p', { class: 'muted', text: d ? `Estado: ${{ setup: 'preparación', running: 'en marcha', finished: 'terminado' }[d.status]}${ct ? ` · turno ${ct.number}/${ct.total} (${d.teams[ct.teamId].name})` : ''}` : 'Sin datos' }),
+    d && d.status === 'setup' ? h('div', {},
+      errs.length ? h('ul', { class: 'errs' }, errs.map((e) => h('li', { text: e }))) : h('p', { class: 'ok', text: 'Todo listo: 5 protegidos por mánager.' }),
+      h('button', { class: 'btn big', disabled: !!errs.length || app.busy, onclick: async () => { if (await ask('¿Lanzar el draft ahora? Empieza a elegir ' + d.teams[d.order[0]].name + '.', 'Lanzar')) A('start', {}, 'Draft lanzado'); }, text: '🚀 Lanzar draft' })) : null,
+    d && d.status !== 'setup' ? h('div', { class: 'row wrap' },
+      h('button', { class: 'btn ghost', disabled: !d.picks.length || app.busy, onclick: async () => { const l = d.picks.at(-1); if (await ask(l.skipped ? '¿Deshacer el último turno saltado?' : `¿Deshacer el robo de ${l.player.name} por ${d.teams[l.by].name}? Volverá a ${d.teams[l.from].name}.`, 'Deshacer')) A('undo', {}, 'Último turno deshecho'); }, text: '↶ Deshacer último' }),
+      ct ? h('button', { class: 'btn ghost', disabled: app.busy, onclick: async () => { if (await ask(`¿Saltar el turno de ${d.teams[ct.teamId].name}? Solo para emergencias (p. ej. si no tiene ningún robo posible).`, 'Saltar turno', true)) A('skip', {}, 'Turno saltado'); }, text: '⏭ Saltar turno' }) : null,
+      h('button', { class: 'btn danger', disabled: app.busy, onclick: async () => { if (await ask('¿Reiniciar el draft? Se borran todos los robos y las plantillas vuelven a como se importaron. Los protegidos se mantienen.', 'Reiniciar', true)) A('reset', {}, 'Draft reiniciado'); }, text: 'Reiniciar' })) : null));
+
+  // Importar
+  if (!d || d.status === 'setup') {
+    const ta = h('textarea', { id: 'import-json', rows: '5', placeholder: 'Pega aquí el JSON que genera el script de Biwenger', oninput: (e) => { app.importText = e.target.value; } });
+    ta.value = app.importText;
+    sections.push(h('section', { class: 'panel' }, h('h2', { text: '1 · Plantillas de Biwenger' }),
+      d ? h('p', { class: 'muted', text: `Cargadas: ${Object.keys(d.teams).length} mánagers${d.source ? ' · ' + d.source : ''}. Reimportar conserva los protegidos que sigan en la plantilla.` }) : null,
+      ta, h('button', { class: 'btn', disabled: app.busy, onclick: () => {
+        let j; try { j = JSON.parse(app.importText); } catch { return toast('El texto no es un JSON válido.', 'error'); }
+        A('import', { teams: j.teams || j, source: j.source || '' }, 'Plantillas importadas').then(() => { app.importText = ''; app.protEdits = {}; });
+      }, text: 'Importar' })));
+  }
+
+  // Protegidos
+  if (d && d.status === 'setup') {
+    sections.push(h('section', { class: 'panel' }, h('h2', { text: '2 · Protegidos (5 por mánager)' }),
+      Object.values(d.teams).sort((a, b) => a.rank - b.rank).map((t) => {
+        const saved = new Set(d.protected[t.id] || []);
+        const edit = app.protEdits[t.id] || saved;
+        const dirty = app.protEdits[t.id] && (edit.size !== saved.size || [...edit].some((x) => !saved.has(x)));
+        const open = app.expanded.has('p:' + t.id);
+        return h('article', { class: 'card' },
+          h('button', { class: 'card-head', onclick: () => { open ? app.expanded.delete('p:' + t.id) : app.expanded.add('p:' + t.id); render(); } },
+            h('span', { class: 'rank', text: `${t.rank}º` }), h('span', { class: 'card-title', text: t.name }),
+            h('span', { class: `badge ${saved.size === 5 ? 'b-ok' : 'b-shield'}`, text: `${saved.size}/5` }), h('span', { class: 'chev', text: open ? '▴' : '▾' })),
+          open ? h('div', { class: 'card-body' },
+            t.players.slice().sort((a, b) => POS.indexOf(a.pos) - POS.indexOf(b.pos)).map((p) => h('label', { class: 'chk' },
+              h('input', { type: 'checkbox', checked: edit.has(p.id), onchange: (e) => {
+                const s = new Set(app.protEdits[t.id] || saved);
+                if (e.target.checked) { if (s.size >= 5) { e.target.checked = false; return toast('Ya hay 5 protegidos.', 'error'); } s.add(p.id); } else s.delete(p.id);
+                app.protEdits[t.id] = s; render();
+              } }), posChip(p.pos), h('span', { class: 'pl-name', text: p.name }), h('span', { class: 'pl-club', text: p.club }))),
+            h('div', { class: 'row' }, h('span', { class: 'muted', text: `${edit.size}/5 marcados` }),
+              h('button', { class: 'btn', disabled: !dirty || app.busy, onclick: () => A('protected', { teamId: t.id, playerIds: [...edit] }, `Protegidos de ${t.name} guardados`).then(() => { delete app.protEdits[t.id]; render(); }), text: 'Guardar' }))) : null);
+      })));
+  }
+
+  // PINs
+  if (d) {
+    const url = location.href.split('#')[0];
+    sections.push(h('section', { class: 'panel' }, h('h2', { text: '3 · PINs de los mánagers' }),
+      h('p', { class: 'muted', text: 'Mándale a cada uno su PIN por privado. Con él entra desde el móvil y solo puede elegir en su turno.' }),
+      app.pins ? h('div', {}, Object.values(d.teams).sort((a, b) => a.rank - b.rank).map((t) => h('div', { class: 'pinrow' },
+        h('span', { class: 'card-title', text: t.name }), h('code', { text: app.pins[t.id] || '—' }),
+        h('button', { class: 'link', onclick: async () => {
+          const msg = `Draft de Invierno Uesita 🔁\nEnlace: ${url}\nTu equipo: ${t.name}\nTu PIN: ${app.pins[t.id]}\n(No lo compartas)`;
+          copyText(msg, 'Mensaje copiado');
+        }, text: 'Copiar mensaje' }),
+        h('button', { class: 'link', onclick: async () => { if (!(await ask(`¿Generar un PIN nuevo para ${t.name}? El anterior dejará de valer.`, 'Generar'))) return; const r = await A('regenPin', { teamId: t.id }); if (r) { app.pins = r.pins; render(); } }, text: 'Nuevo' }))))
+        : h('button', { class: 'btn ghost', onclick: async () => { const r = await A('pins'); if (r) { app.pins = r.pins; render(); } }, text: 'Ver PINs' })));
+  }
+
+  return h('div', {}, h('div', { class: 'row between' }, h('h1', { class: 'admin-title', text: 'Admin' }),
+    h('a', { href: '#', onclick: (e) => { e.preventDefault(); location.hash = ''; app.view = 'board'; render(); }, text: 'Ver el draft →' })), sections);
+}
+
+// ---------- render ----------
+function render() {
+  const d = app.draft;
+  const scroll = window.scrollY;
+  const focusId = document.activeElement && document.activeElement.id;
+  root.replaceChildren(...[
+    h('header', { class: 'top' },
+      h('div', {}, h('div', { class: 'brand', text: 'UESITA' }), h('div', { class: 'brand-sub', text: 'Draft de Invierno · 23 dic' })),
+      app.backend?.kind === 'demo' ? h('span', { class: 'demo', text: 'DEMO' }) : null),
+    app.view === 'admin' ? null : liveBanner(d),
+    app.backend?.kind === 'demo' && app.view !== 'admin' && d?.status === 'running' && (!app.me || app.me.teamId !== E.currentTurn(d).teamId)
+      ? h('button', { class: 'btn ghost demo-btn', onclick: () => { app.me = { teamId: E.currentTurn(d).teamId, pin: '0' }; store.set('uesita.me', app.me); render(); }, text: 'Demo: ponerme en la piel de quien elige' }) : null,
+    identityBar(d),
+    app.view === 'admin' ? null : tabs(),
+    h('main', {}, app.view === 'admin' ? adminView(d) : { board: boardView, order: orderView, history: historyView, teams: teamsView }[app.view](d)),
+    app.view === 'admin' ? null : h('footer', {}, h('a', { href: '#admin', onclick: () => { app.view = 'admin'; setTimeout(render); }, text: 'Admin' })),
+  ].filter(Boolean));
+  window.scrollTo(0, scroll);
+  if (focusId) document.getElementById(focusId)?.focus();
+}
+
+setInterval(() => {
+  for (const el of document.querySelectorAll('[data-since]')) el.textContent = elapsed(Date.now() - Number(el.dataset.since));
+}, 1000);
+window.addEventListener('hashchange', () => { app.view = location.hash === '#admin' ? 'admin' : (app.view === 'admin' ? 'board' : app.view); render(); });
+
+// Aviso cuando te toca (vibración + título de la pestaña)
+let lastTurnKey = null;
+function notifyTurn(d) {
+  const ct = d && E.currentTurn(d);
+  const key = ct ? `${ct.turn}:${ct.teamId}` : null;
+  const mine = ct && app.me && app.me.teamId === ct.teamId;
+  document.title = mine ? '¡TE TOCA! · Draft Uesita' : 'Draft de Invierno · Uesita';
+  if (mine && key !== lastTurnKey && lastTurnKey !== null) { try { navigator.vibrate?.([200, 100, 200]); } catch { /* */ } toast('¡Te toca elegir!', 'ok'); }
+  lastTurnKey = key;
+}
+
+export async function start(backendPromise) {
+  root.replaceChildren(h('p', { class: 'empty', text: 'Cargando draft…' }));
+  try {
+    app.backend = await backendPromise;
+  } catch (e) {
+    root.replaceChildren(h('p', { class: 'empty', text: 'No se ha podido conectar: ' + (e.message || e) }));
+    return;
+  }
+  const timer = setTimeout(() => { if (!app.draft) toast('La conexión está tardando. Revisa tu cobertura.', 'warn'); }, 10000);
+  app.backend.subscribe((d) => {
+    clearTimeout(timer);
+    app.draft = d;
+    if (d && d.status !== 'running') closeSheet();
+    if (sheetEl && d && app.me && E.currentTurn(d)?.teamId !== app.me.teamId) closeSheet();
+    notifyTurn(d);
+    render();
+  }, (e) => toast('Error de conexión: ' + e.message, 'error'));
+  render();
+}
