@@ -2,7 +2,7 @@ import { handle, refs, runTx, checkPin, httpError, newPin } from '../lib/server.
 import * as E from '../public/engine.js';
 
 // POST { adminPin, action, ...payload }
-// action: check | import | protected | start | undo | skip | removePlayer | swapProtected | reset | pins | access | regenPin | setEmail
+// action: check | import | protected | start | undo | skip | pick | removePlayer | swapProtected | reset | pins | access | regenPin | setEmail
 export default (req, res) => handle(req, res, async (body) => {
   const { adminPin, action } = body;
   if (!process.env.ADMIN_PIN) throw httpError(500, 'Falta la variable ADMIN_PIN en Vercel.');
@@ -55,6 +55,15 @@ export default (req, res) => handle(req, res, async (body) => {
       case 'skip':
         tx.set(draft, E.applySkip(need(), now));
         return {};
+
+      case 'pick': {
+        // Elegir en nombre del mánager al que le toca. `by` evita aplicarlo a otro turno si el draft ha avanzado.
+        const st = need();
+        const ct = E.currentTurn(st);
+        if (!ct || ct.teamId !== String(body.by) || ct.number !== Number(body.turn)) throw httpError(409, 'El turno ha cambiado. Revisa quién elige ahora.');
+        tx.set(draft, E.applyPick(st, ct.teamId, String(body.playerId), now));
+        return {};
+      }
 
       case 'removePlayer':
         tx.set(draft, E.removePlayer(need(), String(body.teamId), String(body.playerId)));

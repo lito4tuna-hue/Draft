@@ -133,6 +133,27 @@ test('acceso con Google: email asignado entra, PIN deja de valer', async () => {
   assert.equal((await callH(login, { teamId: pau, pin: pins[pau] })).ok, true);
 });
 
+test('el admin elige en nombre del mánager al que le toca', async () => {
+  process.env.ADMIN_PIN = '4321';
+  const db = fakeDb();
+  __setDbForTests(db);
+  await call(admin, { adminPin: '4321', action: 'import', teams: data.teams });
+  for (const t of data.teams) await call(admin, { adminPin: '4321', action: 'protected', teamId: t.id, playerIds: t.players.slice(0, 5).map((p) => p.id) });
+  await call(admin, { adminPin: '4321', action: 'start' });
+  const st = db.data.get('drafts/uesita');
+  const by = st.order[0], v = data.teams.find((t) => t.id !== by);
+  const go = (x) => call(admin, { adminPin: '4321', action: 'pick', by, turn: 1, playerId: v.players[8].id, ...x });
+  assert.ok((await go({ adminPin: '0000' })).error);
+  assert.equal((await go({ turn: 2 })).status, 409);
+  assert.match((await go({ playerId: v.players[0].id })).error, /protegido/);
+  assert.equal((await go({})).ok, true);
+  const n = db.data.get('drafts/uesita');
+  assert.equal(n.turn, 1);
+  assert.equal(n.picks[0].by, by);
+  assert.ok(n.teams[by].players.some((p) => p.id === v.players[8].id));
+  assert.equal((await go({})).status, 409);
+});
+
 test('ranking del minijuego: guarda la mejor marca de cada mánager', async () => {
   process.env.ADMIN_PIN = '4321';
   const db = fakeDb();

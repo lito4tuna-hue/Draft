@@ -342,6 +342,27 @@ function adminView(d) {
       ct ? h('button', { class: 'btn ghost', disabled: app.busy, onclick: async () => { if (await ask(`¿Saltar el turno de ${d.teams[ct.teamId].name}? Solo para emergencias (p. ej. si no tiene ningún robo posible).`, 'Saltar turno', true)) A('skip', {}, 'Turno saltado'); }, text: '⏭ Saltar turno' }) : null,
       h('button', { class: 'btn danger', disabled: app.busy, onclick: async () => { if (await ask('¿Reiniciar el draft? Se borran todos los robos y las plantillas vuelven a como se importaron. Los protegidos se mantienen.', 'Reiniciar', true)) A('reset', {}, 'Draft reiniciado'); }, text: 'Reiniciar' })) : null));
 
+  // Elegir en nombre del mánager al que le toca
+  if (ct) {
+    const by = d.teams[ct.teamId];
+    const sel = h('select', { id: 'admin-pick', 'aria-label': 'Jugador a robar', style: 'flex:1;min-width:0' }, h('option', { value: '', text: 'Elige jugador…' }),
+      Object.values(d.teams).sort((a, b) => a.rank - b.rank).map((t) => {
+        const ps = t.players.filter((p) => E.validatePick(d, ct.teamId, p.id).ok);
+        return ps.length ? h('optgroup', { label: t.name }, ps.map((p) => h('option', { value: p.id, text: `${p.name} (${p.club})` }))) : null;
+      }));
+    sel.value = app.form.adminPick || '';
+    if (sel.selectedIndex < 0) sel.value = '';
+    sel.addEventListener('change', () => { app.form.adminPick = sel.value; });
+    sections.push(h('section', { class: 'panel' }, h('h2', { text: `Elegir por ${by.name}` }),
+      h('p', { class: 'muted', text: 'Registra el robo en su nombre y pasa al siguiente turno.' }),
+      h('div', { class: 'row' }, sel, h('button', { class: 'btn', disabled: app.busy, onclick: async () => {
+        if (!sel.value) return;
+        const v = E.validatePick(d, ct.teamId, sel.value);
+        if (!v.ok) return;
+        if (await ask(`¿${by.name} roba a ${v.player.name} de ${d.teams[v.from].name}?${v.warning ? ' ⚠︎ ' + v.warning : ''}`, 'Registrar robo')) { app.form.adminPick = ''; A('pick', { by: ct.teamId, turn: ct.number, playerId: v.player.id }, `${v.player.name}, robado por ${by.name}`); }
+      }, text: 'Registrar' }))));
+  }
+
   // Quitar un jugador vendido
   if (d) {
     const sel = h('select', { id: 'remove-player', 'aria-label': 'Jugador a quitar', style: 'flex:1;min-width:0' }, h('option', { value: '', text: 'Elige jugador…' }),
