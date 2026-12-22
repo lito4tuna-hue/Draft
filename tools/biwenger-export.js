@@ -19,7 +19,7 @@
       id: String(s.id), name: s.name, rank: s.position,
       players: (u.data.players || []).map((p) => {
         const q = P[p.id] || {};
-        return { id: String(p.id), name: q.name || '#' + p.id, pos: ['?', 'PT', 'DF', 'MC', 'DL'][q.position] || '?', club: (T[q.teamID] || {}).name || '' };
+        return { id: String(p.id), name: q.name || '#' + p.id, pos: ['?', 'PT', 'DF', 'MC', 'DL'][q.position] || '?', club: (T[q.teamID] || {}).name || '', value: q.price ?? null };
       }),
     });
   }

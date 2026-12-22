@@ -178,7 +178,7 @@ export function newState(teamsList, source = '') {
       id: String(t.id),
       name: t.name,
       rank: Number(t.rank),
-      players: t.players.map((p) => ({ id: String(p.id), name: p.name, pos: p.pos, club: p.club || '' })),
+      players: t.players.map((p) => ({ id: String(p.id), name: p.name, pos: p.pos, club: p.club || '', value: Number(p.value) || null })),
     };
   }
   return {
@@ -245,19 +245,25 @@ export function summary(state) {
   return Object.values(out).sort((a, b) => a.team.rank - b.team.rank);
 }
 
+export const money = (v) => (v == null ? '—' : `${(v / 1e6).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} M€`);
+const sum = (list) => list.reduce((a, x) => a + (x.player.value || 0), 0);
+/** Diferencia de valor: lo ganado menos lo perdido (positivo = se le carga, negativo = se le abona). */
+export function balance(row) { return sum(row.gained) - sum(row.lost); }
+
 export function summaryText(state) {
   const name = (id) => state.teams[id]?.name || id;
   const lines = ['🔁 DRAFT DE INVIERNO · UESITA', ''];
   lines.push('Robos:');
   for (const p of state.picks) {
     if (p.skipped) lines.push(`${p.n}. ${name(p.by)} — turno saltado`);
-    else lines.push(`${p.n}. ${name(p.by)} roba a ${p.player.name} (${p.player.pos}, ${p.player.club}) de ${name(p.from)}`);
+    else lines.push(`${p.n}. ${name(p.by)} roba a ${p.player.name} (${p.player.pos}, ${p.player.club}, ${money(p.player.value)}) de ${name(p.from)}`);
   }
   lines.push('', 'Balance por mánager:');
   for (const r of summary(state)) {
     const g = r.gained.map((x) => x.player.name).join(', ') || '—';
     const l = r.lost.map((x) => x.player.name).join(', ') || '—';
-    lines.push(`• ${r.team.name}: gana ${g} · pierde ${l}`);
+    const b = balance(r);
+    lines.push(`• ${r.team.name}: gana ${g} · pierde ${l} · balance ${b > 0 ? '+' : ''}${money(b)}`);
   }
   return lines.join('\n');
 }

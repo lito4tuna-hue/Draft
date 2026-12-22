@@ -178,7 +178,7 @@ function playerRow(p, { onPick, note } = {}) {
   const cls = `pl pl-${p.status || 'available'}${onPick ? ' pickable' : ''}`;
   const tag = p.status === 'protected' ? h('span', { class: 'tag', text: '🔒 Protegido' })
     : p.status === 'stolen' ? h('span', { class: 'tag', text: '↩ Robado' }) : null;
-  const inner = [posChip(p.pos), h('span', { class: 'pl-name', text: p.name }), h('span', { class: 'pl-club', text: p.club }), tag, note, p.warning ? h('span', { class: 'warn', title: p.warning, text: '⚠︎' }) : null];
+  const inner = [posChip(p.pos), h('span', { class: 'pl-name', text: p.name }), h('span', { class: 'pl-club', text: p.club }), tag, note, h('span', { class: 'pl-val', text: E.money(p.value) }), p.warning ? h('span', { class: 'warn', title: p.warning, text: '⚠︎' }) : null];
   return onPick ? h('button', { class: cls, onclick: onPick }, inner) : h('div', { class: cls }, inner);
 }
 
@@ -255,8 +255,9 @@ function teamsView(d) {
       h('div', { class: 'card-head static' }, h('span', { class: 'rank', text: `${r.team.rank}º` }), h('span', { class: 'card-title', text: r.team.name }), h('span', { class: 'badge', text: `${r.team.players.length} jug.` })),
       h('div', { class: 'card-body' },
         r.gained.length || r.lost.length ? h('div', { class: 'delta' },
-          r.gained.map((g) => h('div', { class: 'plus' }, '＋ ', h('strong', { text: g.player.name }), ` de ${d.teams[g.from].name}`)),
-          r.lost.map((l) => h('div', { class: 'minus' }, '－ ', h('strong', { text: l.player.name }), ` a ${d.teams[l.to].name}`))) : null,
+          h('div', { class: 'bal' }, 'Balance: ', h('strong', { text: `${E.balance(r) > 0 ? '+' : ''}${E.money(E.balance(r))}` }), h('span', { class: 'muted', text: E.balance(r) > 0 ? ' (cargo)' : E.balance(r) < 0 ? ' (abono)' : '' })),
+          r.gained.map((g) => h('div', { class: 'plus' }, '＋ ', h('strong', { text: g.player.name }), ` (${E.money(g.player.value)}) de ${d.teams[g.from].name}`)),
+          r.lost.map((l) => h('div', { class: 'minus' }, '－ ', h('strong', { text: l.player.name }), ` (${E.money(l.player.value)}) a ${d.teams[l.to].name}`))) : null,
         groupByPos(r.team.players).map(([pos, list]) => h('div', { class: 'grp' }, h('div', { class: 'grp-title', text: POS_NAME[pos] || 'Otros' }),
           list.map((p) => playerRow({ ...p, status: prot.has(p.id) ? 'protected' : 'available' }, { note: gained.has(p.id) ? h('span', { class: 'tag new', text: 'Nuevo' }) : null }))))));
   }));
@@ -305,7 +306,7 @@ function openSheet(p, fromTeam) {
     h('div', { class: 'sheet', role: 'dialog', 'aria-modal': 'true' },
       h('div', { class: 'sheet-kicker', text: `Turno ${E.currentTurn(d).number} · Ronda ${E.currentTurn(d).round}` }),
       h('div', { class: 'sheet-title' }, 'Robar a ', h('strong', { text: p.name })),
-      h('div', { class: 'sheet-sub' }, posChip(p.pos), ` ${p.club} · de `, h('strong', { text: fromTeam.name })),
+      h('div', { class: 'sheet-sub' }, posChip(p.pos), ` ${p.club} · ${E.money(p.value)} · de `, h('strong', { text: fromTeam.name })),
       warning ? h('div', { class: 'warn-box', text: '⚠︎ ' + warning }) : null,
       h('p', { class: 'muted small', text: `${fromTeam.name} quedará blindado el resto de la ronda. No se puede deshacer desde aquí.` }),
       h('div', { class: 'sheet-actions' }, h('button', { class: 'btn ghost big', onclick: closeSheet, text: 'Cancelar' }), confirm)));
@@ -377,7 +378,7 @@ function adminView(d) {
                 const s = new Set(app.protEdits[t.id] || saved);
                 if (e.target.checked) { if (s.size >= 5) { e.target.checked = false; return toast('Ya hay 5 protegidos.', 'error'); } s.add(p.id); } else s.delete(p.id);
                 app.protEdits[t.id] = s; render();
-              } }), posChip(p.pos), h('span', { class: 'pl-name', text: p.name }), h('span', { class: 'pl-club', text: p.club }))),
+              } }), posChip(p.pos), h('span', { class: 'pl-name', text: p.name }), h('span', { class: 'pl-club', text: p.club }), h('span', { class: 'pl-val', text: E.money(p.value) }))),
             h('div', { class: 'row' }, h('span', { class: 'muted', text: `${edit.size}/5 marcados` }),
               h('button', { class: 'btn', disabled: !dirty || app.busy, onclick: () => A('protected', { teamId: t.id, playerIds: [...edit] }, `Protegidos de ${t.name} guardados`).then(() => { delete app.protEdits[t.id]; render(); }), text: 'Guardar' }))) : null);
       })));
