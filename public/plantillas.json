@@ -1,0 +1,1153 @@
+{
+ "source": "Biwenger · Uesita · 22/12/2026 07:25",
+ "teams": [
+  {
+   "id": "7759972",
+   "name": "Coca Júniors",
+   "rank": 1,
+   "players": [
+    {
+     "id": "897",
+     "name": "Berenguer",
+     "pos": "DL",
+     "club": "Athletic",
+     "value": 7870000
+    },
+    {
+     "id": "5069",
+     "name": "Isi Palazón",
+     "pos": "DL",
+     "club": "Rayo Vallecano",
+     "value": 2980000
+    },
+    {
+     "id": "12494",
+     "name": "Boyé",
+     "pos": "DL",
+     "club": "Alavés",
+     "value": 4620000
+    },
+    {
+     "id": "17937",
+     "name": "Iván Romero",
+     "pos": "DL",
+     "club": "Levante",
+     "value": 4640000
+    },
+    {
+     "id": "18251",
+     "name": "Sergio Herrera",
+     "pos": "PT",
+     "club": "Osasuna",
+     "value": 1680000
+    },
+    {
+     "id": "19141",
+     "name": "Ruibal",
+     "pos": "MC",
+     "club": "Betis",
+     "value": 1740000
+    },
+    {
+     "id": "26930",
+     "name": "Raphinha",
+     "pos": "DL",
+     "club": "Barcelona",
+     "value": 26690000
+    },
+    {
+     "id": "28282",
+     "name": "Juan Cruz",
+     "pos": "DL",
+     "club": "Málaga",
+     "value": 430000
+    },
+    {
+     "id": "30495",
+     "name": "Moleiro",
+     "pos": "MC",
+     "club": "Villarreal",
+     "value": 7980000
+    },
+    {
+     "id": "34111",
+     "name": "Gerard Martín",
+     "pos": "DF",
+     "club": "Barcelona",
+     "value": 6540000
+    },
+    {
+     "id": "38517",
+     "name": "Riedel",
+     "pos": "DF",
+     "club": "Espanyol",
+     "value": 1460000
+    },
+    {
+     "id": "38875",
+     "name": "Diangana",
+     "pos": "MC",
+     "club": "Elche",
+     "value": 190000
+    }
+   ]
+  },
+  {
+   "id": "6897569",
+   "name": "PauJantinaikos FC",
+   "rank": 2,
+   "players": [
+    {
+     "id": "30081",
+     "name": "Pape Gueye",
+     "pos": "MC",
+     "club": "Villarreal",
+     "value": 9040000
+    },
+    {
+     "id": "163",
+     "name": "Guido Rodríguez",
+     "pos": "MC",
+     "club": "Valencia",
+     "value": 2830000
+    },
+    {
+     "id": "1249",
+     "name": "Isco",
+     "pos": "MC",
+     "club": "Betis",
+     "value": 15420000
+    },
+    {
+     "id": "1969",
+     "name": "Unai López",
+     "pos": "MC",
+     "club": "Rayo Vallecano",
+     "value": 3260000
+    },
+    {
+     "id": "2184",
+     "name": "Ryan",
+     "pos": "PT",
+     "club": "Levante",
+     "value": 2470000
+    },
+    {
+     "id": "17442",
+     "name": "Rioja",
+     "pos": "DL",
+     "club": "Valencia",
+     "value": 1260000
+    },
+    {
+     "id": "17645",
+     "name": "Galán",
+     "pos": "DF",
+     "club": "Celta",
+     "value": 1010000
+    },
+    {
+     "id": "24734",
+     "name": "Jesús Vázquez",
+     "pos": "DF",
+     "club": "Valencia",
+     "value": 340000
+    },
+    {
+     "id": "25127",
+     "name": "Ez Abde",
+     "pos": "DL",
+     "club": "Betis",
+     "value": 12240000
+    },
+    {
+     "id": "26131",
+     "name": "Andrés García",
+     "pos": "DF",
+     "club": "Getafe",
+     "value": 1880000
+    },
+    {
+     "id": "26276",
+     "name": "Ratiu",
+     "pos": "DF",
+     "club": "Rayo Vallecano",
+     "value": 4920000
+    },
+    {
+     "id": "32020",
+     "name": "Aramburu",
+     "pos": "DF",
+     "club": "Real Sociedad",
+     "value": 1480000
+    },
+    {
+     "id": "35615",
+     "name": "Rubén Vargas",
+     "pos": "DL",
+     "club": "Sevilla",
+     "value": 4170000
+    },
+    {
+     "id": "37897",
+     "name": "Gorrotxategi",
+     "pos": "MC",
+     "club": "Real Sociedad",
+     "value": 1150000
+    },
+    {
+     "id": "43268",
+     "name": "Revivo",
+     "pos": "DF",
+     "club": "Elche",
+     "value": 2460000
+    }
+   ]
+  },
+  {
+   "id": "5167986",
+   "name": "Killer",
+   "rank": 3,
+   "players": [
+    {
+     "id": "1871",
+     "name": "Mendy",
+     "pos": "DF",
+     "club": "Real Madrid",
+     "value": 150000
+    },
+    {
+     "id": "2253",
+     "name": "Rüdiger",
+     "pos": "DF",
+     "club": "Real Madrid",
+     "value": 3210000
+    },
+    {
+     "id": "3159",
+     "name": "Jutglà",
+     "pos": "DL",
+     "club": "Celta",
+     "value": 1670000
+    },
+    {
+     "id": "8695",
+     "name": "Areso",
+     "pos": "DF",
+     "club": "Athletic",
+     "value": 810000
+    },
+    {
+     "id": "10745",
+     "name": "Guedes",
+     "pos": "DL",
+     "club": "Real Sociedad",
+     "value": 3320000
+    },
+    {
+     "id": "11677",
+     "name": "Dimitrievski",
+     "pos": "PT",
+     "club": "Valencia",
+     "value": 3800000
+    },
+    {
+     "id": "15568",
+     "name": "Vinícius Jr",
+     "pos": "DL",
+     "club": "Real Madrid",
+     "value": 14790000
+    },
+    {
+     "id": "17731",
+     "name": "Catena",
+     "pos": "DF",
+     "club": "Osasuna",
+     "value": 1850000
+    },
+    {
+     "id": "24509",
+     "name": "Danjuma",
+     "pos": "DL",
+     "club": "Valencia",
+     "value": 3460000
+    },
+    {
+     "id": "25398",
+     "name": "Pubill",
+     "pos": "DF",
+     "club": "Atlético",
+     "value": 4620000
+    },
+    {
+     "id": "29184",
+     "name": "Barrios",
+     "pos": "MC",
+     "club": "Atlético",
+     "value": 8070000
+    },
+    {
+     "id": "30493",
+     "name": "Sergi Cardona",
+     "pos": "DF",
+     "club": "Villarreal",
+     "value": 1170000
+    },
+    {
+     "id": "38962",
+     "name": "Mikautadze",
+     "pos": "DL",
+     "club": "Villarreal",
+     "value": 8470000
+    },
+    {
+     "id": "41270",
+     "name": "Jorge Salinas",
+     "pos": "DF",
+     "club": "Racing",
+     "value": 1370000
+    },
+    {
+     "id": "42557",
+     "name": "Adeyemi",
+     "pos": "DL",
+     "club": "Barcelona",
+     "value": 8080000
+    }
+   ]
+  },
+  {
+   "id": "11519453",
+   "name": "Buuuixa",
+   "rank": 4,
+   "players": [
+    {
+     "id": "34802",
+     "name": "Toni Martínez",
+     "pos": "DL",
+     "club": "Alavés",
+     "value": 4680000
+    },
+    {
+     "id": "1074",
+     "name": "Yuri",
+     "pos": "DF",
+     "club": "Athletic",
+     "value": 2710000
+    },
+    {
+     "id": "1876",
+     "name": "Denis Suárez",
+     "pos": "MC",
+     "club": "Alavés",
+     "value": 1240000
+    },
+    {
+     "id": "25159",
+     "name": "Akhomach",
+     "pos": "DL",
+     "club": "Villarreal",
+     "value": 1300000
+    },
+    {
+     "id": "26095",
+     "name": "Arnau Martínez",
+     "pos": "DF",
+     "club": "Valencia",
+     "value": 1360000
+    },
+    {
+     "id": "26271",
+     "name": "Yamal",
+     "pos": "DL",
+     "club": "Barcelona",
+     "value": 23210000
+    },
+    {
+     "id": "29185",
+     "name": "Pablo Durán",
+     "pos": "DL",
+     "club": "Celta",
+     "value": 1270000
+    },
+    {
+     "id": "30510",
+     "name": "Abde Rebbach",
+     "pos": "DL",
+     "club": "Alavés",
+     "value": 1160000
+    },
+    {
+     "id": "35765",
+     "name": "Angel Ortiz",
+     "pos": "DF",
+     "club": "Betis",
+     "value": 190000
+    },
+    {
+     "id": "37600",
+     "name": "Radu",
+     "pos": "PT",
+     "club": "Celta",
+     "value": 3010000
+    },
+    {
+     "id": "37733",
+     "name": "Kochorashvili",
+     "pos": "MC",
+     "club": "Sevilla",
+     "value": 1660000
+    },
+    {
+     "id": "40075",
+     "name": "Espart",
+     "pos": "DF",
+     "club": "Barcelona",
+     "value": 3310000
+    }
+   ]
+  },
+  {
+   "id": "5190141",
+   "name": "jOnStA",
+   "rank": 5,
+   "players": [
+    {
+     "id": "35678",
+     "name": "Roberto Fernández",
+     "pos": "DL",
+     "club": "Espanyol",
+     "value": 8330000
+    },
+    {
+     "id": "18382",
+     "name": "Raul García",
+     "pos": "DL",
+     "club": "Osasuna",
+     "value": 520000
+    },
+    {
+     "id": "18398",
+     "name": "Budimir",
+     "pos": "DL",
+     "club": "Osasuna",
+     "value": 13240000
+    },
+    {
+     "id": "23840",
+     "name": "Juan Iglesias",
+     "pos": "DF",
+     "club": "Sevilla",
+     "value": 5030000
+    },
+    {
+     "id": "26344",
+     "name": "Copete",
+     "pos": "DF",
+     "club": "Valencia",
+     "value": 2780000
+    },
+    {
+     "id": "30477",
+     "name": "Bellingham",
+     "pos": "MC",
+     "club": "Real Madrid",
+     "value": 22230000
+    },
+    {
+     "id": "31018",
+     "name": "Santiago Mouriño",
+     "pos": "DF",
+     "club": "Villarreal",
+     "value": 2620000
+    },
+    {
+     "id": "32629",
+     "name": "Marc Casadó",
+     "pos": "MC",
+     "club": "Deportivo",
+     "value": 2640000
+    },
+    {
+     "id": "38368",
+     "name": "Ugrinic",
+     "pos": "MC",
+     "club": "Valencia",
+     "value": 600000
+    },
+    {
+     "id": "39901",
+     "name": "Freeman",
+     "pos": "DF",
+     "club": "Villarreal",
+     "value": 3210000
+    },
+    {
+     "id": "43282",
+     "name": "Audero",
+     "pos": "PT",
+     "club": "Rayo Vallecano",
+     "value": 1590000
+    }
+   ]
+  },
+  {
+   "id": "9713804",
+   "name": "Las torretas grosses",
+   "rank": 6,
+   "players": [
+    {
+     "id": "1083",
+     "name": "Koke",
+     "pos": "MC",
+     "club": "Atlético",
+     "value": 4690000
+    },
+    {
+     "id": "1897",
+     "name": "Oblak",
+     "pos": "PT",
+     "club": "Atlético",
+     "value": 3860000
+    },
+    {
+     "id": "2009",
+     "name": "Borja Iglesias",
+     "pos": "DL",
+     "club": "Celta",
+     "value": 1540000
+    },
+    {
+     "id": "2247",
+     "name": "Bellerín",
+     "pos": "DF",
+     "club": "Betis",
+     "value": 2260000
+    },
+    {
+     "id": "18256",
+     "name": "Barja",
+     "pos": "MC",
+     "club": "Osasuna",
+     "value": 390000
+    },
+    {
+     "id": "21084",
+     "name": "Ilaix Moriba",
+     "pos": "MC",
+     "club": "Celta",
+     "value": 3290000
+    },
+    {
+     "id": "25677",
+     "name": "Adama Traoré",
+     "pos": "DL",
+     "club": "Deportivo",
+     "value": 1160000
+    },
+    {
+     "id": "28103",
+     "name": "El Hilali",
+     "pos": "DF",
+     "club": "Espanyol",
+     "value": 3710000
+    },
+    {
+     "id": "32435",
+     "name": "Etta Eyong",
+     "pos": "DL",
+     "club": "Levante",
+     "value": 1260000
+    },
+    {
+     "id": "38194",
+     "name": "Suazo",
+     "pos": "DF",
+     "club": "Sevilla",
+     "value": 4220000
+    },
+    {
+     "id": "41684",
+     "name": "Grimaldo",
+     "pos": "DF",
+     "club": "Atlético",
+     "value": 13850000
+    },
+    {
+     "id": "42444",
+     "name": "Hjulmand",
+     "pos": "MC",
+     "club": "Atlético",
+     "value": 1400000
+    }
+   ]
+  },
+  {
+   "id": "14070387",
+   "name": "Paparizzio",
+   "rank": 7,
+   "players": [
+    {
+     "id": "11",
+     "name": "David Soria",
+     "pos": "PT",
+     "club": "Getafe",
+     "value": 4390000
+    },
+    {
+     "id": "947",
+     "name": "Sergio Canales",
+     "pos": "MC",
+     "club": "Racing",
+     "value": 4850000
+    },
+    {
+     "id": "5678",
+     "name": "Diego Rico",
+     "pos": "DF",
+     "club": "Osasuna",
+     "value": 720000
+    },
+    {
+     "id": "12221",
+     "name": "Pepelu",
+     "pos": "MC",
+     "club": "Valencia",
+     "value": 3740000
+    },
+    {
+     "id": "17687",
+     "name": "Kang-in Lee",
+     "pos": "MC",
+     "club": "Atlético",
+     "value": 7590000
+    },
+    {
+     "id": "19614",
+     "name": "Natan",
+     "pos": "DF",
+     "club": "Betis",
+     "value": 5090000
+    },
+    {
+     "id": "26879",
+     "name": "Swedberg",
+     "pos": "MC",
+     "club": "Celta",
+     "value": 1900000
+    },
+    {
+     "id": "28087",
+     "name": "Marcos Alonso",
+     "pos": "DF",
+     "club": "Celta",
+     "value": 2140000
+    },
+    {
+     "id": "38449",
+     "name": "Rego",
+     "pos": "MC",
+     "club": "Athletic",
+     "value": 200000
+    },
+    {
+     "id": "43185",
+     "name": "Mamadou Sarr",
+     "pos": "DF",
+     "club": "Real Sociedad",
+     "value": 1930000
+    },
+    {
+     "id": "43262",
+     "name": "Félix Correia",
+     "pos": "DL",
+     "club": "Sevilla",
+     "value": 5410000
+    }
+   ]
+  },
+  {
+   "id": "9894008",
+   "name": "Carrasco perro",
+   "rank": 8,
+   "players": [
+    {
+     "id": "4753",
+     "name": "Andrés Martín",
+     "pos": "DL",
+     "club": "Racing",
+     "value": 1200000
+    },
+    {
+     "id": "9045",
+     "name": "Enes Ünal",
+     "pos": "DL",
+     "club": "Getafe",
+     "value": 1930000
+    },
+    {
+     "id": "17482",
+     "name": "Dituro",
+     "pos": "PT",
+     "club": "Elche",
+     "value": 2920000
+    },
+    {
+     "id": "18564",
+     "name": "Iñigo Vicente",
+     "pos": "DL",
+     "club": "Racing",
+     "value": 7390000
+    },
+    {
+     "id": "19577",
+     "name": "Mbappé",
+     "pos": "DL",
+     "club": "Real Madrid",
+     "value": 27200000
+    },
+    {
+     "id": "24255",
+     "name": "Fariñas",
+     "pos": "MC",
+     "club": "Barcelona",
+     "value": 540000
+    },
+    {
+     "id": "33871",
+     "name": "Pedro Felipe",
+     "pos": "DF",
+     "club": "Racing",
+     "value": 850000
+    },
+    {
+     "id": "39801",
+     "name": "Boselli",
+     "pos": "DF",
+     "club": "Getafe",
+     "value": 610000
+    },
+    {
+     "id": "40010",
+     "name": "Sangaré",
+     "pos": "DF",
+     "club": "Elche",
+     "value": 1740000
+    },
+    {
+     "id": "42425",
+     "name": "Amatucci",
+     "pos": "MC",
+     "club": "Deportivo",
+     "value": 3250000
+    },
+    {
+     "id": "42517",
+     "name": "Gabriel Jesus",
+     "pos": "DL",
+     "club": "Barcelona",
+     "value": 3280000
+    },
+    {
+     "id": "43272",
+     "name": "Fofana",
+     "pos": "MC",
+     "club": "Sevilla",
+     "value": 6870000
+    }
+   ]
+  },
+  {
+   "id": "5190094",
+   "name": "Aston Birra FC",
+   "rank": 9,
+   "players": [
+    {
+     "id": "2603",
+     "name": "Oyarzabal",
+     "pos": "DL",
+     "club": "Real Sociedad",
+     "value": 11620000
+    },
+    {
+     "id": "6259",
+     "name": "Hugo Duro",
+     "pos": "DL",
+     "club": "Valencia",
+     "value": 680000
+    },
+    {
+     "id": "8376",
+     "name": "Zubeldia",
+     "pos": "DF",
+     "club": "Real Sociedad",
+     "value": 580000
+    },
+    {
+     "id": "9402",
+     "name": "Valverde",
+     "pos": "MC",
+     "club": "Real Madrid",
+     "value": 14060000
+    },
+    {
+     "id": "14466",
+     "name": "Hinojo",
+     "pos": "DF",
+     "club": "Espanyol",
+     "value": 1010000
+    },
+    {
+     "id": "15430",
+     "name": "Joan García",
+     "pos": "PT",
+     "club": "Barcelona",
+     "value": 5930000
+    },
+    {
+     "id": "17121",
+     "name": "Víctor García",
+     "pos": "MC",
+     "club": "Levante",
+     "value": 480000
+    },
+    {
+     "id": "18945",
+     "name": "Koundé",
+     "pos": "DF",
+     "club": "Barcelona",
+     "value": 4260000
+    },
+    {
+     "id": "19485",
+     "name": "Torró",
+     "pos": "MC",
+     "club": "Osasuna",
+     "value": 610000
+    },
+    {
+     "id": "20969",
+     "name": "Germán Valera",
+     "pos": "MC",
+     "club": "Elche",
+     "value": 5860000
+    },
+    {
+     "id": "28115",
+     "name": "Kike Salas",
+     "pos": "DF",
+     "club": "Sevilla",
+     "value": 7160000
+    },
+    {
+     "id": "32338",
+     "name": "Agoumé",
+     "pos": "MC",
+     "club": "Sevilla",
+     "value": 4610000
+    },
+    {
+     "id": "38493",
+     "name": "Veiga",
+     "pos": "DF",
+     "club": "Villarreal",
+     "value": 2330000
+    },
+    {
+     "id": "39941",
+     "name": "Lookman",
+     "pos": "DL",
+     "club": "Atlético",
+     "value": 1470000
+    },
+    {
+     "id": "42119",
+     "name": "Drkusic",
+     "pos": "DF",
+     "club": "Espanyol",
+     "value": 1340000
+    }
+   ]
+  },
+  {
+   "id": "9895427",
+   "name": "CM Ripoll",
+   "rank": 10,
+   "players": [
+    {
+     "id": "1760",
+     "name": "Chust",
+     "pos": "DF",
+     "club": "Elche",
+     "value": 4530000
+    },
+    {
+     "id": "7003",
+     "name": "Remiro",
+     "pos": "PT",
+     "club": "Real Sociedad",
+     "value": 2510000
+    },
+    {
+     "id": "17148",
+     "name": "Pol Lozano",
+     "pos": "MC",
+     "club": "Espanyol",
+     "value": 660000
+    },
+    {
+     "id": "21008",
+     "name": "Nico Williams",
+     "pos": "DL",
+     "club": "Athletic",
+     "value": 13010000
+    },
+    {
+     "id": "26077",
+     "name": "Sadiq",
+     "pos": "DL",
+     "club": "Valencia",
+     "value": 1550000
+    },
+    {
+     "id": "30123",
+     "name": "Javi Guerra",
+     "pos": "MC",
+     "club": "Valencia",
+     "value": 3400000
+    },
+    {
+     "id": "31027",
+     "name": "Arda Güler",
+     "pos": "MC",
+     "club": "Real Madrid",
+     "value": 20890000
+    },
+    {
+     "id": "31228",
+     "name": "Marrero",
+     "pos": "PT",
+     "club": "Real Sociedad",
+     "value": 350000
+    },
+    {
+     "id": "32135",
+     "name": "Hugo Álvarez",
+     "pos": "MC",
+     "club": "Celta",
+     "value": 1070000
+    },
+    {
+     "id": "39966",
+     "name": "Fidalgo",
+     "pos": "MC",
+     "club": "Betis",
+     "value": 300000
+    },
+    {
+     "id": "41080",
+     "name": "Barcia",
+     "pos": "DF",
+     "club": "Deportivo",
+     "value": 160000
+    },
+    {
+     "id": "41412",
+     "name": "Larrubia",
+     "pos": "DL",
+     "club": "Málaga",
+     "value": 1870000
+    }
+   ]
+  },
+  {
+   "id": "14053562",
+   "name": "AD DESA4TUNADOS",
+   "rank": 11,
+   "players": [
+    {
+     "id": "33",
+     "name": "Álvaro García",
+     "pos": "DL",
+     "club": "Rayo Vallecano",
+     "value": 3520000
+    },
+    {
+     "id": "1613",
+     "name": "Laporte",
+     "pos": "DF",
+     "club": "Athletic",
+     "value": 4520000
+    },
+    {
+     "id": "2476",
+     "name": "Lejeune",
+     "pos": "DF",
+     "club": "Rayo Vallecano",
+     "value": 3180000
+    },
+    {
+     "id": "19441",
+     "name": "Pedri",
+     "pos": "MC",
+     "club": "Barcelona",
+     "value": 16620000
+    },
+    {
+     "id": "24326",
+     "name": "Pathé Ciss",
+     "pos": "MC",
+     "club": "Rayo Vallecano",
+     "value": 3170000
+    },
+    {
+     "id": "25769",
+     "name": "Aubameyang",
+     "pos": "DL",
+     "club": "Deportivo",
+     "value": 14870000
+    },
+    {
+     "id": "30507",
+     "name": "Benavidez",
+     "pos": "MC",
+     "club": "Alavés",
+     "value": 150000
+    },
+    {
+     "id": "34527",
+     "name": "Dani Olmo",
+     "pos": "MC",
+     "club": "Barcelona",
+     "value": 13450000
+    },
+    {
+     "id": "36566",
+     "name": "Adrián Rodríguez",
+     "pos": "PT",
+     "club": "Alavés",
+     "value": 150000
+    },
+    {
+     "id": "38404",
+     "name": "Vertrouwd",
+     "pos": "DF",
+     "club": "Rayo Vallecano",
+     "value": 180000
+    },
+    {
+     "id": "39357",
+     "name": "Maciá",
+     "pos": "MC",
+     "club": "Villarreal",
+     "value": 1080000
+    },
+    {
+     "id": "43267",
+     "name": "Sadick",
+     "pos": "DF",
+     "club": "Rayo Vallecano",
+     "value": 490000
+    }
+   ]
+  },
+  {
+   "id": "9894335",
+   "name": "Riki team",
+   "rank": 12,
+   "players": [
+    {
+     "id": "5220",
+     "name": "Fran García",
+     "pos": "DF",
+     "club": "Betis",
+     "value": 3470000
+    },
+    {
+     "id": "5352",
+     "name": "Óscar Valentín",
+     "pos": "MC",
+     "club": "Rayo Vallecano",
+     "value": 650000
+    },
+    {
+     "id": "17021",
+     "name": "Unai Simón",
+     "pos": "PT",
+     "club": "Athletic",
+     "value": 3700000
+    },
+    {
+     "id": "17369",
+     "name": "Guevara",
+     "pos": "MC",
+     "club": "Alavés",
+     "value": 150000
+    },
+    {
+     "id": "25815",
+     "name": "Nacho Pérez",
+     "pos": "DF",
+     "club": "Levante",
+     "value": 1050000
+    },
+    {
+     "id": "31243",
+     "name": "Fermín",
+     "pos": "MC",
+     "club": "Barcelona",
+     "value": 17840000
+    },
+    {
+     "id": "32363",
+     "name": "Isaac Romero",
+     "pos": "DL",
+     "club": "Sevilla",
+     "value": 2320000
+    },
+    {
+     "id": "33473",
+     "name": "Rueda",
+     "pos": "DF",
+     "club": "Celta",
+     "value": 1200000
+    },
+    {
+     "id": "33531",
+     "name": "Ejuke",
+     "pos": "DL",
+     "club": "Sevilla",
+     "value": 2680000
+    },
+    {
+     "id": "35706",
+     "name": "Adrián Niño",
+     "pos": "DL",
+     "club": "Málaga",
+     "value": 5520000
+    },
+    {
+     "id": "38072",
+     "name": "Castrín",
+     "pos": "DF",
+     "club": "Sevilla",
+     "value": 2640000
+    },
+    {
+     "id": "43172",
+     "name": "Bouare",
+     "pos": "MC",
+     "club": "Rayo Vallecano",
+     "value": 790000
+    },
+    {
+     "id": "43259",
+     "name": "Belocian",
+     "pos": "DF",
+     "club": "Racing",
+     "value": 2150000
+    }
+   ]
+  }
+ ]
+}

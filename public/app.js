@@ -355,6 +355,12 @@ function adminView(d) {
     ta.value = app.importText;
     sections.push(h('section', { class: 'panel' }, h('h2', { text: '1 · Plantillas de Biwenger' }),
       d ? h('p', { class: 'muted', text: `Cargadas: ${Object.keys(d.teams).length} mánagers${d.source ? ' · ' + d.source : ''}. Reimportar conserva los protegidos que sigan en la plantilla.` }) : null,
+      h('button', { class: 'btn', disabled: app.busy, onclick: async () => {
+        let j; try { j = await (await fetch('./plantillas.json', { cache: 'no-store' })).json(); } catch { return toast('No encuentro las plantillas preparadas.', 'error'); }
+        if (!(await ask(`¿Cargar las plantillas preparadas (${j.source})? Se conservan los protegidos que sigan en cada plantilla.`, 'Cargar'))) return;
+        A('import', { teams: j.teams, source: j.source }, 'Plantillas actualizadas');
+      }, text: '⬇️ Cargar plantillas preparadas' }),
+      h('p', { class: 'muted small', text: 'O pega aquí un JSON exportado de Biwenger:' }),
       ta, h('label', { class: 'chk' }, h('input', { id: 'import-keep', type: 'checkbox', checked: app.form.keep !== false, onchange: (e) => { app.form.keep = e.target.checked; } }), 'Conservar los protegidos ya marcados'),
       h('div', { class: 'row wrap' },
         h('button', { class: 'btn', disabled: app.busy, onclick: () => {
