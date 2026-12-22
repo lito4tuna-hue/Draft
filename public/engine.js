@@ -157,6 +157,35 @@ export function undoLast(state, now = Date.now()) {
   return s;
 }
 
+/** Solo admin: quita de una plantilla a un jugador que su mánager ya no tiene (p. ej. vendido). No toca turnos ni robos. */
+export function removePlayer(state, teamId, playerId) {
+  const t = state.teams[teamId];
+  if (!t) throw new Error('Mánager desconocido.');
+  const player = t.players.find((p) => p.id === playerId);
+  if (!player) throw new Error('Ese jugador no está en la plantilla.');
+  if (wasStolen(state, playerId)) throw new Error(`${player.name} ya fue robado en este draft: deshaz antes ese turno.`);
+  const s = clone(state);
+  const drop = (team) => { if (team) team.players = team.players.filter((p) => p.id !== playerId); };
+  drop(s.teams[teamId]);
+  drop(s.initialTeams?.[teamId]);   // para que no reaparezca al reiniciar
+  if (s.protected[teamId]) s.protected[teamId] = s.protected[teamId].filter((id) => id !== playerId);
+  return s;
+}
+
+/** Solo admin: corrige un protegido mal puesto (sale uno, entra otro). No toca turnos ni robos. */
+export function swapProtected(state, teamId, outId, inId) {
+  const t = state.teams[teamId];
+  if (!t) throw new Error('Mánager desconocido.');
+  const prot = state.protected[teamId] || [];
+  if (!prot.includes(outId)) throw new Error('El jugador que sale no está protegido.');
+  const player = t.players.find((p) => p.id === inId);
+  if (!player) throw new Error('El jugador que entra no está en la plantilla.');
+  if (prot.includes(inId) || wasStolen(state, inId)) throw new Error(`${player.name} ya está protegido.`);
+  const s = clone(state);
+  s.protected[teamId] = prot.map((id) => (id === outId ? inId : id));
+  return s;
+}
+
 /** Errores que impiden lanzar el draft. */
 export function setupErrors(state) {
   const errors = [];

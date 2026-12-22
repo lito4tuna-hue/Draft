@@ -342,6 +342,50 @@ function adminView(d) {
       ct ? h('button', { class: 'btn ghost', disabled: app.busy, onclick: async () => { if (await ask(`¿Saltar el turno de ${d.teams[ct.teamId].name}? Solo para emergencias (p. ej. si no tiene ningún robo posible).`, 'Saltar turno', true)) A('skip', {}, 'Turno saltado'); }, text: '⏭ Saltar turno' }) : null,
       h('button', { class: 'btn danger', disabled: app.busy, onclick: async () => { if (await ask('¿Reiniciar el draft? Se borran todos los robos y las plantillas vuelven a como se importaron. Los protegidos se mantienen.', 'Reiniciar', true)) A('reset', {}, 'Draft reiniciado'); }, text: 'Reiniciar' })) : null));
 
+  // Quitar un jugador vendido
+  if (d) {
+    const sel = h('select', { id: 'remove-player', 'aria-label': 'Jugador a quitar', style: 'flex:1;min-width:0' }, h('option', { value: '', text: 'Elige jugador…' }),
+      Object.values(d.teams).sort((a, b) => a.rank - b.rank).map((t) => h('optgroup', { label: t.name },
+        t.players.filter((p) => !E.wasStolen(d, p.id)).map((p) => h('option', { value: `${t.id}|${p.id}`, text: `${p.name} (${p.club})` })))));
+    sel.value = app.form.remove || '';
+    if (sel.selectedIndex < 0) sel.value = '';
+    sel.addEventListener('change', () => { app.form.remove = sel.value; });
+    sections.push(h('section', { class: 'panel' }, h('h2', { text: 'Quitar jugador vendido' }),
+      h('p', { class: 'muted', text: 'Desaparece de la plantilla. No cambia el turno ni los robos.' }),
+      h('div', { class: 'row' }, sel, h('button', { class: 'btn', disabled: app.busy, onclick: async () => {
+        if (!sel.value) return;
+        const [teamId, playerId] = sel.value.split('|');
+        const p = d.teams[teamId].players.find((x) => x.id === playerId);
+        if (await ask(`¿Quitar a ${p.name} de ${d.teams[teamId].name}?`, 'Quitar', true)) { app.form.remove = ''; A('removePlayer', { teamId, playerId }, `${p.name} quitado`); }
+      }, text: 'Quitar' }))));
+  }
+
+  // Corregir un protegido con el draft en marcha
+  if (d && d.status === 'running') {
+    const byRank = Object.values(d.teams).sort((a, b) => a.rank - b.rank);
+    const pick = (id, label, key, ok) => {
+      const el = h('select', { id, 'aria-label': label, style: 'flex:1 1 160px;min-width:0' }, h('option', { value: '', text: label + '…' }),
+        byRank.map((t) => h('optgroup', { label: t.name }, t.players.filter((p) => ok(t, p)).map((p) => h('option', { value: `${t.id}|${p.id}`, text: `${p.name} (${p.club})` })))));
+      el.value = app.form[key] || '';
+      if (el.selectedIndex < 0) el.value = '';
+      el.addEventListener('change', () => { app.form[key] = el.value; });
+      return el;
+    };
+    const isProt = (t, p) => (d.protected[t.id] || []).includes(p.id);
+    const out = pick('swap-out', 'Deja de estar protegido', 'swapOut', isProt);
+    const inn = pick('swap-in', 'Pasa a estar protegido', 'swapIn', (t, p) => !E.isProtected(d, t.id, p.id));
+    sections.push(h('section', { class: 'panel' }, h('h2', { text: 'Corregir un protegido' }),
+      h('p', { class: 'muted', text: 'Los dos han de ser del mismo mánager. No cambia el turno ni los robos.' }),
+      h('div', { class: 'row wrap' }, out, inn, h('button', { class: 'btn', disabled: app.busy, onclick: async () => {
+        if (!out.value || !inn.value) return;
+        const [teamId, outId] = out.value.split('|'), [team2, inId] = inn.value.split('|');
+        if (teamId !== team2) return toast('Los dos jugadores han de ser del mismo mánager.', 'error');
+        const n = (id) => d.teams[teamId].players.find((x) => x.id === id).name;
+        const msg = `${n(inId)} protegido en lugar de ${n(outId)}`;
+        if (await ask(`${d.teams[teamId].name}: ¿proteger a ${n(inId)} en lugar de ${n(outId)}?`, 'Cambiar')) { app.form.swapOut = app.form.swapIn = ''; A('swapProtected', { teamId, outId, inId }, msg); }
+      }, text: 'Cambiar' }))));
+  }
+
   // Precios
   if (d) {
     sections.push(h('section', { class: 'panel' }, h('h2', { text: 'Precios de Biwenger' }),

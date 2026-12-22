@@ -132,3 +132,36 @@ test('saltar turno (admin) y reset', () => {
   assert.equal(r.picks.length, 0);
   assert.equal(Object.keys(r.protected).length, 12);
 });
+
+test('quitar un jugador vendido con el draft en marcha', () => {
+  let s = ready();
+  const riki = byName(s, 'Riki team').id, coca = byName(s, 'Coca Júniors').id;
+  const stolen = s.teams[coca].players[8].id;
+  s = E.applyPick(s, riki, stolen, 2000);
+  for (const [team, name] of [['Aston Birra FC', 'Maffeo'], ['CM Ripoll', 'Eddahchouri']]) {
+    const t = byName(s, team), p = t.players.find((x) => x.name.includes(name));
+    assert.ok(p, name);
+    const n = E.removePlayer(s, t.id, p.id);
+    assert.equal(E.ownerOf(n, p.id), null);
+    assert.equal(n.teams[t.id].players.length, t.players.length - 1);
+    assert.deepEqual([n.turn, n.picks, n.turnStartedAt, n.status, n.order], [s.turn, s.picks, s.turnStartedAt, s.status, s.order]);
+    assert.ok(!E.resetDraft(n).teams[t.id].players.some((x) => x.id === p.id));
+    s = n;
+  }
+  assert.throws(() => E.removePlayer(s, riki, stolen), /ya fue robado/);
+  assert.throws(() => E.removePlayer(s, coca, 'nope'), /no está en la plantilla/);
+});
+
+test('corregir un protegido con el draft en marcha', () => {
+  const coca = byName(E.newState(data.teams), 'Coca Júniors');
+  const id = (n) => coca.players.find((p) => p.name === n).id;
+  const ivan = id('Iván Romero'), mole = id('Moleiro');
+  let s = E.newState(data.teams);
+  for (const t of Object.values(s.teams)) s = E.setProtected(s, t.id, t.players.slice(0, 5).map((p) => p.id));
+  const rest = coca.players.map((p) => p.id).filter((x) => x !== ivan && x !== mole).slice(0, 4);
+  s = E.startDraft(E.setProtected(s, coca.id, [ivan, ...rest]), 1000);
+  const n = E.swapProtected(s, coca.id, ivan, mole);
+  assert.deepEqual(n.protected[coca.id], [mole, ...rest]);
+  assert.deepEqual({ ...n, protected: 0 }, { ...s, protected: 0 });
+  assert.throws(() => E.swapProtected(n, coca.id, ivan, mole), /no está protegido/);
+});

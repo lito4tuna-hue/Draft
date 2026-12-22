@@ -2,7 +2,7 @@ import { handle, refs, runTx, checkPin, httpError, newPin } from '../lib/server.
 import * as E from '../public/engine.js';
 
 // POST { adminPin, action, ...payload }
-// action: check | import | protected | start | undo | skip | reset | pins | access | regenPin | setEmail
+// action: check | import | protected | start | undo | skip | removePlayer | swapProtected | reset | pins | access | regenPin | setEmail
 export default (req, res) => handle(req, res, async (body) => {
   const { adminPin, action } = body;
   if (!process.env.ADMIN_PIN) throw httpError(500, 'Falta la variable ADMIN_PIN en Vercel.');
@@ -54,6 +54,14 @@ export default (req, res) => handle(req, res, async (body) => {
 
       case 'skip':
         tx.set(draft, E.applySkip(need(), now));
+        return {};
+
+      case 'removePlayer':
+        tx.set(draft, E.removePlayer(need(), String(body.teamId), String(body.playerId)));
+        return {};
+
+      case 'swapProtected':
+        tx.set(draft, E.swapProtected(need(), String(body.teamId), String(body.outId), String(body.inId)));
         return {};
 
       case 'reset':

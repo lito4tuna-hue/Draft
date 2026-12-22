@@ -97,6 +97,8 @@ export function demoBackend(seed) {
         case 'protected': state = E.setProtected(state, String(p.teamId), p.playerIds || []); break;
         case 'start': state = E.startDraft(state, now); break;
         case 'undo': state = E.undoLast(state, now); break;
+        case 'removePlayer': state = E.removePlayer(state, String(p.teamId), String(p.playerId)); break;
+        case 'swapProtected': state = E.swapProtected(state, String(p.teamId), String(p.outId), String(p.inId)); break;
         case 'skip': state = E.applySkip(state, now); break;
         case 'reset': state = E.resetDraft(state); break;
         case 'pins':
