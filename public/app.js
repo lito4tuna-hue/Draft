@@ -342,6 +342,13 @@ function adminView(d) {
       ct ? h('button', { class: 'btn ghost', disabled: app.busy, onclick: async () => { if (await ask(`¿Saltar el turno de ${d.teams[ct.teamId].name}? Solo para emergencias (p. ej. si no tiene ningún robo posible).`, 'Saltar turno', true)) A('skip', {}, 'Turno saltado'); }, text: '⏭ Saltar turno' }) : null,
       h('button', { class: 'btn danger', disabled: app.busy, onclick: async () => { if (await ask('¿Reiniciar el draft? Se borran todos los robos y las plantillas vuelven a como se importaron. Los protegidos se mantienen.', 'Reiniciar', true)) A('reset', {}, 'Draft reiniciado'); }, text: 'Reiniciar' })) : null));
 
+  // Precios
+  if (d) {
+    sections.push(h('section', { class: 'panel' }, h('h2', { text: 'Precios de Biwenger' }),
+      h('p', { class: 'muted', text: d.valuesAt ? `Actualizados por última vez: ${new Date(d.valuesAt).toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}` : 'Cargados al importar las plantillas.' }),
+      h('button', { class: 'btn', disabled: app.busy, onclick: async () => { const r = await A('refreshValues'); if (r) toast(`Precios actualizados (${r.changed} cambios)`, 'ok'); }, text: '💶 Actualizar precios ahora' })));
+  }
+
   // Importar
   if (!d || d.status === 'setup') {
     const ta = h('textarea', { id: 'import-json', rows: '5', placeholder: 'Pega aquí el JSON que genera el script de Biwenger', oninput: (e) => { app.importText = e.target.value; } });

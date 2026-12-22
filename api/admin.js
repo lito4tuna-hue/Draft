@@ -63,6 +63,21 @@ export default (req, res) => handle(req, res, async (body) => {
       case 'pins':
         return { pins: sec.pins || {} };
 
+      case 'refreshValues': {
+        const st = need();
+        const r = await fetch('https://cf.biwenger.com/api/v2/competitions/la-liga/data?lang=es&score=5');
+        if (!r.ok) throw httpError(502, 'No se ha podido leer Biwenger.');
+        const P = (await r.json()).data.players;
+        let changed = 0;
+        const upd = (teams) => { for (const t of Object.values(teams || {})) for (const pl of t.players) { const v = P[pl.id]?.price; if (v != null && v !== pl.value) { pl.value = v; changed++; } } };
+        const next = JSON.parse(JSON.stringify(st));
+        upd(next.teams); upd(next.initialTeams);
+        for (const pk of next.picks || []) { const v = P[pk.player?.id]?.price; if (v != null) pk.player.value = v; }
+        next.valuesAt = now;
+        tx.set(draft, next);
+        return { changed };
+      }
+
       case 'access':
         return { pins: sec.pins || {}, emails: sec.emails || {} };
 
